@@ -2,7 +2,7 @@
 
 A reproducible portfolio lab, **not a client deployment**. Synthetic contacts, deals, tasks and inbound events make a migration failure visible and recoverable. No paid accounts are needed.
 
-[Watch the 64-second walkthrough](docs/walkthrough.mp4) · [Reconciliation JSON](reports/evidence.json) · [Proposal PDF](docs/example.pdf) · [Русский](README.md)
+[Watch the 66-second walkthrough](docs/walkthrough.mp4) · [Reconciliation JSON](reports/evidence.json) · [Proposal PDF](docs/example.pdf) · [Русский](README.md)
 
 ## Run locally
 

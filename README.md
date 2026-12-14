@@ -2,7 +2,7 @@
 
 **Остановите миграцию на 494-й записи, продолжите её и проверьте все связи.** Затем найдите пять потерянных заявок и восстановите одну из них. Этот сценарий можно пройти локально без ключей, почтового сервера и доступа к клиентским аккаунтам.
 
-[Видео · 64 с](docs/walkthrough.mp4) · [Пример КП](docs/example.pdf) · [Проверки](reports/TESTS.md) · [API](docs/openapi.json) · [English](README.en.md)
+[Видео · 66 с](docs/walkthrough.mp4) · [Пример КП](docs/example.pdf) · [Проверки](reports/TESTS.md) · [API](docs/openapi.json) · [English](README.en.md)
 
 ![Рабочая область администратора: источник, назначение и история переносов](docs/screenshots/00-migration.png)
 
