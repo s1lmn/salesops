@@ -1,0 +1,137 @@
+{
+  "source": "synthetic · local SQLite · embedded simulators",
+  "counts": {
+    "users": 10,
+    "pipelines": 3,
+    "stages": 15,
+    "companies": 60,
+    "contacts": 500,
+    "deals": 300,
+    "tasks": 100
+  },
+  "matches": {
+    "phone": 1,
+    "email": 20
+  },
+  "checkpoint": 494,
+  "readback": {
+    "job": "2e82fa90c5f4",
+    "checked": "2026-12-14T20:15:12+00:00",
+    "kinds": {
+      "users": {
+        "source": 10,
+        "destination": 10,
+        "missing": 0,
+        "mismatched": 0,
+        "skipped": 0,
+        "verified": 10,
+        "broken_links": 0
+      },
+      "pipelines": {
+        "source": 3,
+        "destination": 3,
+        "missing": 0,
+        "mismatched": 0,
+        "skipped": 0,
+        "verified": 3,
+        "broken_links": 0
+      },
+      "stages": {
+        "source": 15,
+        "destination": 15,
+        "missing": 0,
+        "mismatched": 0,
+        "skipped": 0,
+        "verified": 15,
+        "broken_links": 0
+      },
+      "companies": {
+        "source": 60,
+        "destination": 60,
+        "missing": 0,
+        "mismatched": 0,
+        "skipped": 0,
+        "verified": 60,
+        "broken_links": 0
+      },
+      "contacts": {
+        "source": 500,
+        "destination": 500,
+        "missing": 0,
+        "mismatched": 0,
+        "skipped": 0,
+        "verified": 500,
+        "broken_links": 0
+      },
+      "deals": {
+        "source": 300,
+        "destination": 300,
+        "missing": 0,
+        "mismatched": 0,
+        "skipped": 0,
+        "verified": 300,
+        "broken_links": 0
+      },
+      "tasks": {
+        "source": 100,
+        "destination": 100,
+        "missing": 0,
+        "mismatched": 0,
+        "skipped": 0,
+        "verified": 100,
+        "broken_links": 0
+      }
+    },
+    "totals": {
+      "source": 988,
+      "destination": 988,
+      "missing": 0,
+      "mismatched": 0,
+      "skipped": 0,
+      "verified": 988,
+      "broken_links": 0
+    },
+    "links": 2215,
+    "explained": 988,
+    "invalid": [],
+    "issues": [],
+    "clean": true,
+    "scope": "mapped rows, not all CRM records"
+  },
+  "missing": [
+    {
+      "key": "missing:L-0004",
+      "kind": "missing",
+      "ref": "L-0004",
+      "description": "Нет записи в источнике"
+    },
+    {
+      "key": "missing:L-0011",
+      "kind": "missing",
+      "ref": "L-0011",
+      "description": "Нет записи в источнике"
+    },
+    {
+      "key": "missing:L-0029",
+      "kind": "missing",
+      "ref": "L-0029",
+      "description": "Нет записи в источнике"
+    },
+    {
+      "key": "missing:L-0038",
+      "kind": "missing",
+      "ref": "L-0038",
+      "description": "Нет записи в источнике"
+    },
+    {
+      "key": "missing:L-0047",
+      "kind": "missing",
+      "ref": "L-0047",
+      "description": "Нет записи в источнике"
+    }
+  ],
+  "proposal": {
+    "line_count": 10,
+    "total_kopecks": 6500000
+  }
+}

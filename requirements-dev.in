@@ -1,0 +1,7 @@
+-r requirements.in
+pytest>=8,<10
+ruff>=0.11
+mypy>=1.17
+pypdf==6.21.4
+playwright==1.62.0
+pip-licenses>=5

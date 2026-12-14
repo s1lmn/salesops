@@ -1,0 +1,190 @@
+annotated-doc==0.0.7
+    # via
+    #   -c requirements.txt
+    #   fastapi
+annotated-types==0.8.0
+    # via
+    #   -c requirements.txt
+    #   pydantic
+anyio==4.16.0
+    # via
+    #   -c requirements.txt
+    #   httpx
+    #   starlette
+argon2-cffi==25.1.0
+    # via
+    #   -c requirements.txt
+    #   -r requirements.in
+argon2-cffi-bindings==26.2.0
+    # via
+    #   -c requirements.txt
+    #   argon2-cffi
+ast-serialize==0.13.1
+    # via mypy
+certifi==2026.11.20
+    # via
+    #   -c requirements.txt
+    #   httpcore
+    #   httpx
+cffi==2.1.1
+    # via
+    #   -c requirements.txt
+    #   argon2-cffi-bindings
+    #   cryptography
+charset-normalizer==3.5.3
+    # via
+    #   -c requirements.txt
+    #   reportlab
+click==8.5.1
+    # via
+    #   -c requirements.txt
+    #   uvicorn
+cryptography==50.0.0
+    # via
+    #   -c requirements.txt
+    #   -r requirements.in
+fastapi==0.141.1
+    # via
+    #   -c requirements.txt
+    #   -r requirements.in
+greenlet==3.5.6
+    # via
+    #   -c requirements.txt
+    #   playwright
+    #   sqlalchemy
+h11==0.16.0
+    # via
+    #   -c requirements.txt
+    #   httpcore
+    #   uvicorn
+httpcore==1.0.9
+    # via
+    #   -c requirements.txt
+    #   httpx
+httpx==0.28.1
+    # via
+    #   -c requirements.txt
+    #   -r requirements.in
+idna==3.22
+    # via
+    #   -c requirements.txt
+    #   anyio
+    #   httpx
+iniconfig==2.3.1
+    # via pytest
+jinja2==3.1.6
+    # via
+    #   -c requirements.txt
+    #   -r requirements.in
+librt==0.17.0
+    # via mypy
+lxml==6.2.1
+    # via
+    #   -c requirements.txt
+    #   python-docx
+markupsafe==3.0.4
+    # via
+    #   -c requirements.txt
+    #   jinja2
+mypy==2.4.1
+    # via -r requirements-dev.in
+mypy-extensions==1.2.0
+    # via
+    #   librt
+    #   mypy
+packaging==26.4
+    # via pytest
+pathspec==1.1.1
+    # via mypy
+phonenumberslite==9.0.45
+    # via
+    #   -c requirements.txt
+    #   -r requirements.in
+pillow==13.0.0
+    # via
+    #   -c requirements.txt
+    #   reportlab
+pip-licenses==6.0.2
+    # via -r requirements-dev.in
+playwright==1.62.0
+    # via -r requirements-dev.in
+pluggy==1.7.0
+    # via pytest
+prettytable==3.19.0
+    # via pip-licenses
+psycopg==3.3.10
+    # via
+    #   -c requirements.txt
+    #   -r requirements.in
+psycopg-binary==3.3.10
+    # via
+    #   -c requirements.txt
+    #   psycopg
+pycparser==3.12
+    # via
+    #   -c requirements.txt
+    #   cffi
+pydantic==2.13.4
+    # via
+    #   -c requirements.txt
+    #   -r requirements.in
+    #   fastapi
+pydantic-core==2.46.4
+    # via
+    #   -c requirements.txt
+    #   pydantic
+pyee==13.0.1
+    # via playwright
+pygments==2.21.0
+    # via pytest
+pypdf==6.21.4
+    # via -r requirements-dev.in
+pytest==9.2.0
+    # via -r requirements-dev.in
+python-docx==1.2.0
+    # via
+    #   -c requirements.txt
+    #   -r requirements.in
+redis==7.4.1
+    # via
+    #   -c requirements.txt
+    #   -r requirements.in
+reportlab==4.4.10
+    # via
+    #   -c requirements.txt
+    #   -r requirements.in
+ruff==0.17.7
+    # via -r requirements-dev.in
+sqlalchemy==2.0.59
+    # via
+    #   -c requirements.txt
+    #   -r requirements.in
+starlette==1.10.0
+    # via
+    #   -c requirements.txt
+    #   fastapi
+typing-extensions==4.16.0
+    # via
+    #   -c requirements.txt
+    #   anyio
+    #   fastapi
+    #   mypy
+    #   psycopg
+    #   pydantic
+    #   pydantic-core
+    #   pyee
+    #   python-docx
+    #   sqlalchemy
+    #   starlette
+    #   typing-inspection
+typing-inspection==0.4.5
+    # via
+    #   -c requirements.txt
+    #   fastapi
+    #   pydantic
+uvicorn==0.52.1
+    # via
+    #   -c requirements.txt
+    #   -r requirements.in
+wcwidth==0.9.6
+    # via prettytable

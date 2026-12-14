@@ -1,0 +1,25 @@
+# SalesOps · CRM migration and revenue operations
+
+A reproducible portfolio lab, **not a client deployment**. Synthetic contacts, deals, tasks and inbound events make a migration failure visible and recoverable. No paid accounts are needed.
+
+[Watch the 64-second walkthrough](docs/walkthrough.mp4) · [Reconciliation JSON](reports/evidence.json) · [Proposal PDF](docs/example.pdf) · [Русский](README.md)
+
+## Run locally
+
+```bash
+docker compose up --build
+```
+
+Open [127.0.0.1:3722](http://127.0.0.1:3722). Select **Администратор** (Admin) and choose **Войти в лабораторию**. A public demo password is prefilled. The UI is in Russian. Do not expose this local demo to the internet.
+
+On Linux with Python 3.12, Node.js 24, npm, curl and DejaVu Sans, **`bash demo.sh`** builds a second, tested profile with SQLite, an embedded worker and in-process simulator ports. The full profile uses PostgreSQL, Redis and two HTTP simulator processes.
+
+1. Select **Начать перенос** → **Создать снимок**. Set the fault selector to **Остановка на 50%**.
+2. Inspect the preview. Email and phone matches are not permission to merge contact histories.
+3. Approve, start and resume at 494/988 using **Продолжить**. Read the destination and inspect the ID map. The fixture reconciles 300 deals, 988 records and 2,215 links.
+4. Open **Диагностика**. Find five absent external IDs; confirm a single recovery.
+5. From **Заявки**, generate a PDF/DOCX using **Подготовить КП**. Delivery is a local audit event only.
+
+**Verification boundary:** the API, web UI, persistence, recovery, document rendering, Redis worker and browser journeys ran locally. The official CRM read clients have HTTP contract tests only. There is no live write adapter. Compose was schema-validated but not executed on this Docker-less host. No sales impact is claimed.
+
+[Runbook](RUNBOOK.md) · [Security](SECURITY.md) · [Evidence](reports/TESTS.md) · [OpenAPI](docs/openapi.json)

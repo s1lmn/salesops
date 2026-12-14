@@ -1,0 +1,143 @@
+import type { ru, Role, Source, Entity } from "./ru";
+export type Session = { role: Role; csrf: string; workspace: string };
+export type Stage = {
+  id: string;
+  name: string;
+  count: number;
+  reached: number;
+  value: number;
+  conversion: number | null;
+};
+export type Analytics = {
+  cohorts: string[];
+  pipelines: string[];
+  incidents: { missing?: number; duplicate?: number; lag?: number; token?: number };
+  deals: number;
+  won: number;
+  booked: number;
+  migrated: number;
+  stages: Stage[];
+  users: Record<string, string>;
+  time: string;
+  losses: Record<string, number>;
+  sla: {
+    total: number;
+    open: number;
+    late: number;
+    answered: number;
+    within: number;
+    unassigned: number;
+  };
+};
+export type Lead = {
+  id: string;
+  title: string;
+  source: Source;
+  consent: boolean;
+  manager: string | null;
+  arrived: string;
+  received: string;
+  replied: string | null;
+  deadline: string;
+  breached: boolean;
+  task: string | null;
+  reminder: string | null;
+};
+export type Deal = {
+  id: string;
+  title: string;
+  amount: number;
+  owner: string;
+  stage: string;
+  pipeline: string;
+  contact: string;
+  company: string;
+  created: string;
+  history: string[];
+  loss: string | null;
+  uf_segment: string;
+};
+export type Incident = { key: string; kind: keyof typeof ru.incidents; ref: string; description: string };
+export type Log = { action: string; at: string; role: string; ref: string };
+export type Rules = {
+  minutes: number;
+  start: number;
+  end: number;
+  days: number[];
+  holidays: string[];
+  available: string[];
+  routes: Partial<Record<Source, string[]>>;
+};
+export type Connection = {
+  id: string;
+  name: string;
+  state: string;
+  checked: string | null;
+  mode: string;
+};
+export type Line = { title: string; qty: number; price: number };
+export type Template = { seller: string; details: string; title: string; lines: Line[] };
+export type Proposal = { id: string; buyer: string; lead: string; total: number; lines: Line[] };
+type ImportError = { line: number; errors: string[] };
+type Counts = Record<Entity, number>;
+export type Snapshot = {
+  id: string;
+  source: "csv" | "bitrix";
+  destination: "amo";
+  counts: Counts;
+  errors: ImportError[];
+  users: { id: string; name: string }[];
+  stages: { id: string; title: string; pipeline: string }[];
+};
+export type Duplicate = {
+  id: string;
+  left: string;
+  right: string;
+  reason: "email" | "phone" | "target";
+  decision: string | null;
+};
+export type Summary = {
+  source: number;
+  destination: number;
+  missing: number;
+  mismatched: number;
+  skipped: number;
+  verified: number;
+  broken_links: number;
+};
+export type Report = {
+  job: string;
+  checked: string;
+  kinds: Record<Entity, Summary>;
+  totals: Summary;
+  links: number;
+  explained: number;
+  issues: { kind: Entity; id: string; reason: string }[];
+  clean: boolean;
+};
+export type Job = {
+  id: string;
+  status: keyof typeof ru.jobs;
+  created: string;
+  checkpoint: number;
+  total: number;
+  preview: {
+    counts: Counts;
+    invalid: ImportError[];
+    unchanged: number;
+    conflicts: number;
+    new: number;
+    unsupported: Record<string, number>;
+    unknown_phones: number;
+    matches: Record<string, number>;
+    source: string;
+    destination: string;
+    sample: unknown[];
+  };
+  attempt: number;
+  error: string | null;
+  fault: string;
+  policy: string;
+  report: Report | null;
+  cancel: boolean;
+};

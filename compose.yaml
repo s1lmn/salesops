@@ -1,0 +1,101 @@
+name: salesops
+x-lab: &lab
+  build:
+    context: .
+    target: backend
+  networks: [lab]
+  restart: unless-stopped
+x-db: &db
+  DATABASE_URL: postgresql+psycopg://demo:${SALESOPS_DEMO_DB_PASSWORD:-isolated-local-demo}@db:5432/aurora
+x-worker: &worker
+  <<: *db
+  REDIS_URL: redis://redis:6379/0
+  SIMULATOR_NETWORK: compose
+x-sim: &sim
+  <<: *lab
+  depends_on:
+    schema: {condition: service_completed_successfully}
+  command: [python,-m,uvicorn,"salesops.simulator:make_simulator",--factory,--host,0.0.0.0,--port,"8000",--no-access-log]
+  healthcheck:
+    test: [CMD,python,-c,"import socket; socket.create_connection(('127.0.0.1',8000),2).close()"]
+    interval: 5s
+    timeout: 4s
+    retries: 15
+x-ready: &ready
+  amo: {condition: service_healthy}
+  bitrix: {condition: service_healthy}
+  redis: {condition: service_healthy}
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: aurora
+      POSTGRES_USER: demo
+      POSTGRES_PASSWORD: ${SALESOPS_DEMO_DB_PASSWORD:-isolated-local-demo}
+    volumes: [demo-db:/var/lib/postgresql/data]
+    networks: [lab]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U demo -d aurora"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+    command: [redis-server,--save,"",--appendonly,"no"]
+    networks: [lab]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  schema:
+    <<: *lab
+    restart: "no"
+    environment: *db
+    depends_on:
+      db: {condition: service_healthy}
+    command: [python,-m,salesops.db]
+  bitrix:
+    <<: *sim
+    environment:
+      <<: *db
+      CRM_SIM: bitrix
+  amo:
+    <<: *sim
+    environment:
+      <<: *db
+      CRM_SIM: amo
+  worker:
+    <<: *lab
+    environment: *worker
+    depends_on: *ready
+  api:
+    <<: *lab
+    environment: *worker
+    depends_on: *ready
+    healthcheck:
+      test: [CMD,python,-c,"from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health',timeout=2)"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  web:
+    build:
+      context: .
+      target: web
+    networks: [lab,edge]
+    ports: ["127.0.0.1:3722:3722"]
+    depends_on:
+      api: {condition: service_healthy}
+      worker: {condition: service_started}
+    healthcheck:
+      test: [CMD,node,-e,"fetch('http://127.0.0.1:3722/api/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+networks:
+  lab:
+    internal: true
+  edge: {}
+volumes:
+  demo-db: {}
