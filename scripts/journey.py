@@ -1,6 +1,7 @@
 """Exercise the production web entry point on a fresh, synthetic workspace.
 
-Set CAPTURE=1 to regenerate the six README screenshots and RECORD=1 for a human-paced
+Set CAPTURE=1 to refresh six screenshots, CAPTURE_CONFLICT=1 to refresh both reports,
+and RECORD=1 for a human-paced
 walkthrough. CHROMIUM_PATH can point to an installed Chromium instead of Playwright's.
 """
 
@@ -93,7 +94,7 @@ def walkthrough(page: Page):
     expect(page.get_by_text("Общий телефон", exact=True)).to_be_visible()
     hold(page, 2)
     button(page, "Оставить раздельно").first.click()
-    expect(page.get_by_text("Решено: separate")).to_be_visible()
+    expect(page.get_by_text("Решено: оставить раздельно")).to_be_visible()
     hold(page, 1.5)
     page.get_by_text("Кандидаты и ручная проверка").click()
     click(page, "К подтверждению")
@@ -113,6 +114,8 @@ def walkthrough(page: Page):
     expect(page.get_by_text("2215", exact=True)).to_be_visible()
     expect(page.get_by_text("988 / 988", exact=True)).to_be_visible()
     snapshot(page, "03-reconciled")
+    if os.getenv("CAPTURE_CONFLICT") == "1":
+        page.screenshot(path=SHOTS / "03-reconciled.png", full_page=True, animations="disabled")
     hold(page, 4)
     click(page, "Сверить сейчас")
     hold(page, 2)
@@ -152,6 +155,31 @@ def walkthrough(page: Page):
     )
 
 
+def protect_edits(page: Page):
+    nav(page, "Миграция")
+    click(page, "Создать снимок")
+    page.get_by_label("Конфликт с целевой записью").select_option("update")
+    page.get_by_label("Испытание устойчивости").select_option("edit")
+    expect(page.get_by_text("симулятор изменит сегмент", exact=False)).to_be_visible()
+    click(page, "Предпросмотр")
+    click(page, "К подтверждению")
+    page.get_by_role("checkbox", name="Я проверил соответствия и исключения").check()
+    click(page, "Подтвердить перенос")
+    click(page, "Запустить перенос")
+    notice = page.get_by_text("Изменения после предпросмотра: 1", exact=True)
+    expect(notice).to_be_visible(timeout=45000)
+    expect(page.get_by_text("d001.", exact=False).first).to_be_visible()
+    expect(page.get_by_text("299", exact=True)).to_be_visible()
+    click(page, "Сверить сейчас")
+    expect(page.get_by_text("Назначение прочитано заново")).to_be_visible()
+    expect(notice).to_be_visible()
+    assert_fit(page)
+    if os.getenv("CAPTURE_CONFLICT") == "1":
+        click(page, "Скрыть")
+        page.screenshot(path=SHOTS / "06-manager-edit.png", full_page=True, animations="disabled")
+    print("Desktop: 299 verified deals, d001 protected from stale update and flagged for review")
+
+
 def additional(page: Page):
     nav(page, "Обзор")
     page.get_by_label("Когорта").select_option("2026-11")
@@ -188,7 +216,7 @@ def additional(page: Page):
     nav(page, "Миграция")
     history = page.get_by_role("table")
     expect(history.get_by_text("Завершено", exact=True)).to_be_visible()
-    history.get_by_role("button").first.click()
+    history.get_by_role("row").filter(has_text="Завершено").get_by_role("button").click()
     expect(page.get_by_text("Расхождений нет")).to_be_visible()
     click(page, "К списку переносов")
     page.get_by_role("combobox", name="Источник", exact=True).select_option("csv")
@@ -255,6 +283,7 @@ def main():
         try:
             walkthrough(page)
             if not RECORD:
+                protect_edits(page)
                 additional(page)
                 mobile(page)
             assert not errors, errors

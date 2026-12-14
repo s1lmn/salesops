@@ -1484,7 +1484,8 @@
               "half",
               "401",
               "429",
-              "partial"
+              "partial",
+              "edit"
             ],
             "title": "Fault",
             "default": "none"

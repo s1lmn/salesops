@@ -1,0 +1,43 @@
+{
+  "source": "synthetic, isolated SQLite, embedded simulators",
+  "runs": {
+    "none": {
+      "preview_conflicts": 0,
+      "totals": {
+        "source": 988,
+        "destination": 988,
+        "missing": 0,
+        "mismatched": 0,
+        "skipped": 0,
+        "verified": 988,
+        "broken_links": 0
+      },
+      "deals_verified": 300,
+      "links": 2215,
+      "issues": [],
+      "d001_segment_read_from_destination": "B2B"
+    },
+    "edit": {
+      "preview_conflicts": 0,
+      "totals": {
+        "source": 988,
+        "destination": 988,
+        "missing": 0,
+        "mismatched": 1,
+        "skipped": 0,
+        "verified": 987,
+        "broken_links": 0
+      },
+      "deals_verified": 299,
+      "links": 2215,
+      "issues": [
+        {
+          "kind": "deals",
+          "id": "d001",
+          "reason": "destination-changed"
+        }
+      ],
+      "d001_segment_read_from_destination": "VIP"
+    }
+  }
+}

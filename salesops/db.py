@@ -71,18 +71,20 @@ class Store:
                 raise RuntimeError("Refusing to initialise a non-empty, unmarked database")
             if "salesops_schema" in tables:
                 revision = db.scalar(select(Revision))
-                if not revision or revision.workspace != WORKSPACE or revision.version not in (1, 2):
+                if not revision or revision.workspace != WORKSPACE or revision.version not in (1, 2, 3):
                     raise RuntimeError("Unsupported workspace or schema; refusing to modify")
             # Revision 1: canonical schema. Revision 2: persistent demo clock.
+            # Revision 3: durable, destination-side write receipts. No backfill by guess.
             Base.metadata.create_all(db.connection())
             revision = db.scalar(select(Revision))
             if revision is None:
                 seed(db)
-                db.add(Revision(version=2, workspace=WORKSPACE))
+                db.add(Revision(version=3, workspace=WORKSPACE))
                 db.add(LabClock(id=1, now=DEMO_NOW.isoformat()))
-            elif revision.version == 1:
-                db.add(LabClock(id=1, now=DEMO_NOW.isoformat()))
-                revision.version = 2
+            else:
+                if revision.version == 1:
+                    db.add(LabClock(id=1, now=DEMO_NOW.isoformat()))
+                revision.version = 3
 
     def reset_demo(self, phrase: str) -> None:
         if phrase != "RESET aurora-demo":
@@ -91,7 +93,7 @@ class Store:
 
         with self.write() as db:
             revision = db.scalar(select(Revision))
-            if not revision or (revision.workspace, revision.version) != (WORKSPACE, 2):
+            if not revision or (revision.workspace, revision.version) != (WORKSPACE, 3):
                 raise ValueError("Not a SalesOps demo workspace")
             for table in reversed(Base.metadata.sorted_tables):
                 if table.name != "salesops_schema":

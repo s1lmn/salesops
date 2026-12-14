@@ -12,7 +12,7 @@ from .fixtures import KINDS
 from .imports import matches, parse_csv, phone
 from .models import Connection, Duplicate, IDMap, Job, MigrationItem, Payload, Snapshot
 from .schemas import Capture, Preview
-from .simulator import Gateway
+from .simulator import Gateway, fingerprint
 
 RELATIONS = {
     "pipeline": "pipelines",
@@ -96,15 +96,24 @@ def prepare(db: Session, gateway: Gateway, req: Preview) -> Payload:
         raise HTTPException(422, "Нет валидных строк")
     before = gateway.read(snap.destination)
     target = {(kind, row["id"]): row for kind in KINDS for row in before[kind]}
+    if req.fault == "edit" and (
+        snap.source != "bitrix"
+        or req.policy != "update"
+        or not req.field_mapping
+        or ("deals", "bitrix:deals:d001") not in target
+    ):
+        raise HTTPException(422, "Сначала перенесите сделки. Затем выберите обновление сегмента.")
     job_id = short_id()
     candidates = matches(snap.body["contacts"])
     planned: list[MigrationItem] = []
     unchanged = conflicts = unknown = 0
+    before_hashes: dict[str, str] = {}
     for kind in KINDS:
         for row in snap.body[kind]:
             mapped = transform(kind, row, snap, req)
             expected = target.get((kind, mapped["id"]))
             if expected is not None:
+                before_hashes[mapped["id"]] = fingerprint(expected)
                 if expected != mapped:
                     conflicts += 1
                     if req.policy == "manual":
@@ -124,6 +133,7 @@ def prepare(db: Session, gateway: Gateway, req: Preview) -> Payload:
     if not req.field_mapping:
         unsupported["uf_segment"] = len(snap.body["deals"])
     preview = {
+        "_before": before_hashes,
         "counts": {k: len(v) for k, v in snap.body.items()},
         "invalid": snap.errors,
         "unchanged": unchanged,
@@ -181,7 +191,7 @@ def describe(job: Job) -> Payload:
         "created": job.created,
         "checkpoint": job.checkpoint,
         "total": job.total,
-        "preview": job.preview,
+        "preview": {key: value for key, value in job.preview.items() if key != "_before"},
         "attempt": job.attempt,
         "error": job.last_error,
         "fault": job.fault,
@@ -279,6 +289,8 @@ def reconcile(db: Session, job: Job, remote: Payload) -> Payload:
         if not got or not ref:
             row["missing"] += 1
             reason = "missing" if ref else "not-committed"
+            if ref and ref.outcome == "drift":
+                reason = "destination-deleted"
         else:
             row["destination"] += 1
             broken = 0
@@ -288,7 +300,10 @@ def reconcile(db: Session, job: Job, remote: Payload) -> Payload:
                     if (k, got.get(field)) not in actual or got.get(field) != item.expected[field]:
                         broken += 1
             row["broken_links"] += broken
-            if ref.outcome == "skipped":
+            if ref.outcome == "drift":
+                row["mismatched"] += 1
+                reason = "destination-changed"
+            elif ref.outcome == "skipped":
                 row["skipped"] += 1
                 reason = "skipped"
             elif got != item.expected or broken:

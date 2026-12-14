@@ -122,12 +122,19 @@ def test_reset_only_demo_and_migration(store, tmp_path):
     store.bootstrap()
     with store.write() as db:
         row = db.scalar(select(Revision))
-        assert row.version == 2
+        assert row.version == 3
         row.version = 1
         db.execute(text("DROP TABLE demo_clock"))
     store.bootstrap()
     with store.sessions() as db:
-        assert db.scalar(select(Revision)).version == 2
+        assert db.scalar(select(Revision)).version == 3
+    with store.write() as db:
+        db.scalar(select(Revision)).version = 2
+        db.execute(text("DROP TABLE destination_receipt"))
+    store.bootstrap()
+    with store.sessions() as db:
+        assert db.scalar(select(Revision)).version == 3
+        assert db.execute(text("SELECT count(*) FROM destination_receipt")).scalar() == 0
     with pytest.raises(ValueError):
         store.reset_demo("yes")
     store.reset_demo("RESET aurora-demo")

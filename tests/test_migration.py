@@ -213,3 +213,193 @@ def test_invalid_mapping_is_rejected(client):
             client.post("/migrations/preview", json={"snapshot_id": snap["id"], **mapping}).status_code
             == 422
         )
+
+
+def test_stale_preview_protects_new_edits_and_deletions(client, store, worker):
+    """Manager edits d001, removes d002 after preview. Neither decision may be undone."""
+    assert execute(client, preview(client), worker)["report"]["clean"]
+    pending = preview(client, policy="update")
+    assert pending["preview"]["unchanged"] == 988
+    assert "_before" not in pending["preview"]
+    with store.write() as db:
+        first = db.get(CRMRow, ("amo", "deals", "bitrix:deals:d001"))
+        first.body = {**first.body, "segment": "Новая договорённость"}
+        db.delete(db.get(CRMRow, ("amo", "deals", "bitrix:deals:d002")))
+    job = execute(client, pending, worker)
+    assert job["status"] == "review"
+    issues = {i["id"]: i["reason"] for i in job["report"]["issues"]}
+    assert issues["d001"] == "destination-changed" and issues["d002"] == "destination-deleted"
+    with store.sessions() as db:
+        first = db.get(CRMRow, ("amo", "deals", "bitrix:deals:d001"))
+        assert first.body["segment"] == "Новая договорённость"
+        assert db.get(CRMRow, ("amo", "deals", "bitrix:deals:d002")) is None
+
+
+def test_new_destination_record_is_not_overwritten(client, store, worker):
+    pending = preview(client, policy="update")
+    with store.write() as db:
+        db.add(
+            CRMRow(
+                crm="amo",
+                kind="deals",
+                uid="bitrix:deals:d001",
+                body={"id": "bitrix:deals:d001", "segment": "Сохранить"},
+                origin="independent",
+            )
+        )
+    job = execute(client, pending, worker)
+    assert job["status"] == "review"
+    assert job["report"]["issues"] == [{"kind": "deals", "id": "d001", "reason": "destination-changed"}]
+    with store.sessions() as db:
+        assert db.get(CRMRow, ("amo", "deals", "bitrix:deals:d001")).body["segment"] == "Сохранить"
+
+
+def test_edit_drill_preserves_one_new_manager_change(client, store, worker):
+    snap = client.post("/migrations/snapshot", json={}).json()
+    assert (
+        client.post(
+            "/migrations/preview", json={"snapshot_id": snap["id"], "policy": "update", "fault": "edit"}
+        ).status_code
+        == 422
+    )
+    assert execute(client, preview(client), worker)["report"]["clean"]
+    pending = preview(client, policy="update", fault="edit")
+    assert pending["preview"]["conflicts"] == 0
+    job = execute(client, pending, worker)
+    assert job["status"] == "review"
+    assert job["report"]["kinds"]["deals"]["verified"] == 299
+    assert job["report"]["totals"]["verified"] == 987
+    assert job["report"]["issues"] == [{"kind": "deals", "id": "d001", "reason": "destination-changed"}]
+    with store.sessions() as db:
+        assert db.get(CRMRow, ("amo", "deals", "bitrix:deals:d001")).body["segment"] == "VIP"
+    actions = client.get("/migrations/" + job["id"] + "/recovery").json()["items"]
+    assert sum(item["outcome"] == "drift" for item in actions) == 1
+    assert not worker.tick()
+
+
+def test_manual_conflict_cannot_override_a_newer_manager_decision(client, store, worker):
+    assert execute(client, preview(client), worker)["report"]["clean"]
+    key = ("amo", "deals", "bitrix:deals:d001")
+    with store.write() as db:
+        row = db.get(CRMRow, key)
+        row.body = {**row.body, "segment": "A"}
+    pending = preview(client, policy="manual")
+    pairs = client.get("/duplicates", params={"job": pending["id"]}).json()
+    target = next(p for p in pairs if p["reason"] == "target")
+    assert (
+        client.post(
+            "/duplicates/" + target["id"] + "/resolve", json={"decision": "update_segment"}
+        ).status_code
+        == 200
+    )
+    with store.write() as db:
+        row = db.get(CRMRow, key)
+        row.body = {**row.body, "segment": "B"}
+    result = execute(client, pending, worker)
+    assert result["report"]["issues"] == [
+        {"kind": "deals", "id": "d001", "reason": "destination-changed"}
+    ]
+    with store.sessions() as db:
+        assert db.get(CRMRow, key).body["segment"] == "B"
+
+
+def test_lost_batch_reply_then_manager_edit_is_not_overwritten(client, store, worker, monkeypatch):
+    from salesops.simulator import Failure
+
+    assert execute(client, preview(client), worker)["report"]["clean"]
+    key = ("amo", "deals", "bitrix:deals:d001")
+    with store.write() as db:
+        row = db.get(CRMRow, key)
+        row.body = {**row.body, "segment": "A"}
+    pending = preview(client, policy="update")
+    deliver = worker.gateway.send
+    attempts = []
+
+    def lost_reply(batch):
+        outcome = deliver(batch)
+        if any(op.record["id"] == key[-1] for op in batch.operations):
+            attempts.append(outcome)
+            if len(attempts) == 1:
+                with store.write() as db:
+                    row = db.get(CRMRow, key)
+                    assert row.body["segment"] == "B2B"
+                    row.body = {**row.body, "segment": "Manager"}
+                raise Failure(503, "uncertain-transport")
+        return outcome
+
+    monkeypatch.setattr(worker.gateway, "send", lost_reply)
+    result = execute(client, pending, worker)
+    assert len(attempts) == 2 and "updated" in attempts[0] and "drift" in attempts[1]
+    assert result["report"]["issues"] == [
+        {"kind": "deals", "id": "d001", "reason": "destination-changed"}
+    ]
+    with store.sessions() as db:
+        assert db.get(CRMRow, key).body["segment"] == "Manager"
+
+
+def test_deletion_after_lost_create_reply_is_not_resurrected(client, store, worker, monkeypatch):
+    from salesops.simulator import Failure
+
+    pending = preview(client)
+    key = ("amo", "deals", "bitrix:deals:d001")
+    deliver = worker.gateway.send
+    attempts = []
+
+    def lost_reply(batch):
+        outcome = deliver(batch)
+        if any(op.record["id"] == key[-1] for op in batch.operations):
+            attempts.append(outcome)
+            if len(attempts) == 1:
+                with store.write() as db:
+                    db.delete(db.get(CRMRow, key))
+                raise Failure(503, "uncertain-transport")
+        return outcome
+
+    monkeypatch.setattr(worker.gateway, "send", lost_reply)
+    result = execute(client, pending, worker)
+    assert len(attempts) == 2 and "drift" in attempts[1]
+    assert result["status"] == "review"
+    issues = {i["id"]: i["reason"] for i in result["report"]["issues"]}
+    assert issues["d001"] == "destination-deleted"
+    with store.sessions() as db:
+        assert db.get(CRMRow, key) is None
+
+
+@pytest.mark.parametrize("initial", ["drift", "reused", "skipped"])
+def test_noop_receipt_remains_nonmutating_after_a_lost_reply_and_deletion(store, initial):
+    from salesops.simulator import Batch, Operation, fingerprint
+
+    store.bootstrap()
+    uid = "bitrix:deals:d001"
+    requested = {"id": uid, "segment": "B2B"}
+    current = requested if initial == "reused" else {"id": uid, "segment": "VIP"}
+    with store.write() as db:
+        db.add(CRMRow(crm="amo", kind="deals", uid=uid, body=current, origin="outside"))
+    op = Operation(
+        kind="deals",
+        record=requested,
+        mode="skip",
+        before=fingerprint(current) if initial == "skipped" else None,
+    )
+    delivery = Batch(job="0123456789ab", operations=[op])
+    gateway = Gateway(store)
+    assert gateway.send(delivery) == [initial]
+    with store.write() as db:
+        db.delete(db.get(CRMRow, ("amo", "deals", uid)))
+    assert gateway.send(delivery) == ["drift"]
+    assert not gateway.read("amo")["deals"]
+
+
+def test_same_receipt_key_rejects_changed_instruction(store):
+    from salesops.simulator import Batch, Failure, Operation
+
+    store.bootstrap()
+    uid = "bitrix:deals:d001"
+    original = Operation(kind="deals", record={"id": uid, "segment": "B2B"}, before=None)
+    gateway = Gateway(store)
+    assert gateway.send(Batch(job="123456789abc", operations=[original])) == ["created"]
+    original.record["segment"] = "VIP"
+    with pytest.raises(Failure) as failure:
+        gateway.send(Batch(job="123456789abc", operations=[original]))
+    assert failure.value.code == 409
+    assert gateway.read("amo")["deals"] == [{"id": uid, "segment": "B2B"}]

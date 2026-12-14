@@ -4,6 +4,8 @@ A reproducible portfolio lab, **not a client deployment**. Synthetic contacts, d
 
 [Watch the 66-second walkthrough](docs/walkthrough.mp4) · [Reconciliation JSON](reports/evidence.json) · [Proposal PDF](docs/example.pdf) · [Русский](README.md)
 
+**What if a salesperson edits a deal during migration?** The first run verifies all 300 deals. On a second pass the simulated sales rep changes deal `d001` from B2B to VIP after approval. The worker preserves the edit and flags one deal for review instead of reporting a false success. [Result screen](docs/screenshots/06-manager-edit.png) · [Before and after](reports/manager-edit.json). To reproduce this second example without the UI, install the development dependencies and run `python -m scripts.report_drift` outside the networked lab.
+
 ## Run locally
 
 ```bash
@@ -20,6 +22,6 @@ On Linux with Python 3.12, Node.js 24, npm, curl and DejaVu Sans, **`bash demo.s
 4. Open **Диагностика**. Find five absent external IDs; confirm a single recovery.
 5. From **Заявки**, generate a PDF/DOCX using **Подготовить КП**. Delivery is a local audit event only.
 
-**Verification boundary:** the API, web UI, persistence, recovery, document rendering, Redis worker and browser journeys ran locally. The official CRM read clients have HTTP contract tests only. There is no live write adapter. Compose was schema-validated but not executed on this Docker-less host. No sales impact is claimed.
+**Verification boundary:** the API, web UI, persistence, recovery, document rendering, Redis worker and browser journeys ran locally. The official CRM read clients have HTTP contract tests only. There is no live write adapter. The [original hosted run](https://github.com/s1lmn/salesops/actions/runs/49385558519) exercised Compose and Chromium. See [CI by commit](https://github.com/s1lmn/salesops/actions/workflows/ci.yml) for subsequent revisions. Local checks used native processes without Docker. No sales impact is claimed.
 
 [Runbook](RUNBOOK.md) · [Security](SECURITY.md) · [Evidence](reports/TESTS.md) · [OpenAPI](docs/openapi.json)

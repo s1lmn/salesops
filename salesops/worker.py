@@ -12,8 +12,8 @@ from sqlalchemy import select
 
 from .db import Store, audit
 from .migration import find_job, reconcile
-from .models import Connection, Duplicate, IDMap, Job, MigrationItem
-from .simulator import Batch, Failure, Gateway, Operation
+from .models import Connection, CRMRow, Duplicate, IDMap, Job, MigrationItem
+from .simulator import Batch, Failure, Gateway, Operation, fingerprint
 
 CHANNEL = "salesops:v1:jobs"
 LEASE = 90
@@ -100,7 +100,18 @@ class Worker:
             }
         if fault != "none" and (fault != "half" or start == midpoint):
             with self.store.write() as db:
-                find_job(db, uid).fault_seen = True
+                current = find_job(db, uid)
+                if current.attempt != attempt or current.fault_seen:
+                    return False
+                current.fault_seen = True
+                if fault == "edit":
+                    # Deliberately separate transaction, scoped to a synthetic deal only.
+                    key = "bitrix:deals:d001"
+                    deal = db.get(CRMRow, ("amo", "deals", key))
+                    if deal and current.preview["_before"].get(key) == fingerprint(deal.body):
+                        old = deal.body.get("segment")
+                        changed = "VIP" if old != "VIP" else "VIP+"
+                        deal.body = {**deal.body, "segment": changed}
                 audit(db, "worker", "simulator." + fault, uid)
             if fault == "half":
                 self.mark(uid, attempt, "paused", "checkpoint-50%")
@@ -131,8 +142,15 @@ class Worker:
                 return "update"
             return job.policy
 
+        before = job.preview.get("_before")
         operations = [
-            Operation(kind=item.kind, record=item.expected, mode=mode(item)) for item in items
+            Operation(
+                kind=item.kind,
+                record=item.expected,
+                mode=mode(item),
+                before=before.get(item.expected["id"]) if before is not None else "unknown",
+            )
+            for item in items
         ]
         if fault == "partial":
             # Simulate a dropped reply after durable writes to part of a batch.

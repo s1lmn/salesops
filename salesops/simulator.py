@@ -4,6 +4,8 @@ One shared schema keeps the demo repeatable. Source and destination rows are nam
 The destination commits *before* the caller saves a checkpoint; operation IDs survive replays.
 """
 
+import hashlib
+import json
 import os
 import re
 from typing import Literal
@@ -16,7 +18,7 @@ from sqlalchemy.orm import Session
 
 from .db import Store
 from .fixtures import KINDS
-from .models import CRMRow, Payload
+from .models import CRMRow, DestinationReceipt, Payload
 
 
 class Failure(Exception):
@@ -27,10 +29,19 @@ class Failure(Exception):
         super().__init__(detail)
 
 
+def fingerprint(body: Payload) -> str:
+    """Compare field values independently of JSON key order or local formatting."""
+    return hashlib.sha256(
+        json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+    ).hexdigest()
+
+
 class Operation(BaseModel):
     kind: str
     record: Payload
     mode: Literal["skip", "update", "manual"] = "skip"
+    # None means explicitly absent during preview; old jobs carry "unknown".
+    before: str | None = "unknown"
 
 
 class Batch(BaseModel):
@@ -54,7 +65,22 @@ def apply(db: Session, batch: Batch) -> list[str]:
         if operation.kind not in KINDS or not re.fullmatch(r"[a-zA-Z0-9._:-]{1,100}", uid):
             raise Failure(422, "invalid-record")
         existing = db.get(CRMRow, ("amo", operation.kind, uid))
-        if existing is None:
+        receipt = db.get(DestinationReceipt, (batch.job, operation.kind, uid))
+        if receipt is not None:
+            if receipt.request_hash != fingerprint(operation.model_dump()):
+                raise Failure(409, "operation-content-mismatch")
+            # A write committed but the reply may have been lost. Read proof
+            # even if a human has since edited or deleted the destination row.
+            if existing is None or fingerprint(existing.body) != receipt.result_hash:
+                outcomes.append("drift")
+            else:
+                outcomes.append(receipt.outcome)
+            continue
+        # Compare inside the same write transaction as the mutation, not at
+        # the worker: a manager might edit the record while a batch is in flight.
+        if existing is None and operation.before is not None:
+            outcomes.append("drift")
+        elif existing is None:
             db.add(
                 CRMRow(crm="amo", kind=operation.kind, uid=uid, body=operation.record, origin=batch.job)
             )
@@ -64,6 +90,8 @@ def apply(db: Session, batch: Batch) -> list[str]:
             outcomes.append("created")
         elif existing.body == operation.record:
             outcomes.append("reused")
+        elif operation.before is None or operation.before != fingerprint(existing.body):
+            outcomes.append("drift")
         elif operation.mode == "update":
             # Only the segment is authorised. No names, relationships or history.
             if operation.kind == "deals" and "segment" in operation.record:
@@ -75,6 +103,19 @@ def apply(db: Session, batch: Batch) -> list[str]:
             raise Failure(409, "destination-changed-after-preview")
         else:
             outcomes.append("skipped")
+        # A no-op is a durable decision, too. Otherwise replaying "reused"
+        # after a human deletion could create a row nobody authorised.
+        result = existing.body if existing else operation.record if outcomes[-1] == "created" else None
+        db.add(
+            DestinationReceipt(
+                job=batch.job,
+                kind=operation.kind,
+                uid=uid,
+                request_hash=fingerprint(operation.model_dump()),
+                result_hash=fingerprint(result) if result is not None else "absent",
+                outcome=outcomes[-1],
+            )
+        )
     return outcomes
 
 

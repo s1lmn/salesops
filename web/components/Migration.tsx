@@ -17,6 +17,19 @@ import type { Duplicate, Job, Report, Snapshot } from "../lib/types";
 import { dateTime, ru } from "../lib/ru";
 import { Badge, Empty, Header, Keys, Next, Wait } from "./ui";
 
+const faultName: Record<string, string> = {
+  none: "штатная",
+  half: "остановка на 50%",
+  partial: "частичная запись",
+  edit: "правка после согласования",
+  "401": "истечение токена",
+  "429": "пауза и повтор",
+};
+const conflictName: Record<string, string> = {
+  skip: "оставить целевую запись",
+  manual: "решить вручную",
+  update: "обновить только сегмент",
+};
 const active = (job: Job) =>
   ["queued", "retrying", "running"].includes(job.status);
 
@@ -268,7 +281,7 @@ function Mapping({
             <option value="skip">Оставить целевую</option>
             <option value="manual">Решить вручную</option>
             {snap.source === "bitrix" && (
-              <option value="update">Обновить только segment</option>
+              <option value="update">Обновить только сегмент</option>
             )}
           </select>
         </label>
@@ -280,9 +293,22 @@ function Mapping({
             <option value="partial">Частичная запись</option>
             <option value="401">401 · истечение токена</option>
             <option value="429">429 · пауза и повтор</option>
+            {snap.source === "bitrix" && (
+              <option value="edit">Правка после согласования</option>
+            )}
           </select>
         </label>
       </div>
+      {fault === "edit" && (
+        <div className="hint warm">
+          <TriangleAlert />
+          <div>
+            Для повторного переноса выберите «Обновить только сегмент».
+            После подтверждения симулятор изменит сегмент сделки d001 от лица менеджера.
+            Система должна сохранить эту правку и выделить сделку для проверки.
+          </div>
+        </div>
+      )}
       <div className="hint">
         <Info />
         Контакты сохраняются раздельно. Общее поле не означает, что у записей
@@ -347,7 +373,8 @@ function DuplicateReview({ job }: { job: Job }) {
                 : "Email"}
           </Badge>
           {d.decision ? (
-            <Badge tone="ok">Решено: {d.decision}</Badge>
+            <Badge tone="ok">Решено: {d.decision === "separate" ? "оставить раздельно" :
+              d.decision === "keep_target" ? "оставить целевую запись" : "обновить сегмент"}</Badge>
           ) : d.reason === "target" ? (
             <div className="row wrap">
               <button
@@ -464,9 +491,12 @@ function Approval({
       <ShieldCheck className="standout" />
       <h2>Подтверждение переноса</h2>
       <p>
-        Будет обработано {job.total} записей. Политика конфликтов: {job.policy}.
+        Будет обработано {job.total} записей. Политика конфликтов: {conflictName[job.policy] ?? job.policy}.
         Назначение: локальный симулятор amoCRM. Внешние системы не используются.
       </p>
+      {job.fault === "edit" && (
+        <p>Тест: перед записью менеджер изменит сегмент сделки d001 в симуляторе.</p>
+      )}
       <label className="check">
         <input
           type="checkbox"
@@ -499,6 +529,9 @@ function Approval({
 }
 function Result({ job, report }: { job: Job; report: Report }) {
   const t = report.totals;
+  const drift = report.issues.filter((issue) =>
+    ["destination-changed", "destination-deleted"].includes(issue.reason),
+  );
   return (
     <section className="card stack">
       <div className="cardHead">
@@ -508,6 +541,19 @@ function Result({ job, report }: { job: Job; report: Report }) {
           {report.clean ? "Расхождений нет" : "Нужна проверка"}
         </Badge>
       </div>
+      {drift.length > 0 && (
+        <div className="hint warm" role="status">
+          <TriangleAlert />
+          <div>
+            <b>Изменения после предпросмотра: {drift.length}</b>
+            <p>
+              {drift.slice(0, 3).map((i) => i.id).join(", ")}{drift.length > 3 && "…"}.
+              Данные отличаются от ожидаемых.
+              Сверьте изменения и создайте новый предпросмотр.
+            </p>
+          </div>
+        </div>
+      )}
       <div className="resultGrid">
         <div>
           <b>{report.kinds.deals.verified}</b>Сделок сверено
@@ -519,7 +565,7 @@ function Result({ job, report }: { job: Job; report: Report }) {
           <b>
             {report.explained} / {t.source}
           </b>
-          Строк объяснено
+          Строк с результатом
         </div>
       </div>
       <div className="tableWrap">
@@ -639,18 +685,18 @@ function Execution({
           <b>
             {job.checkpoint} / {job.total} записей
           </b>
-          <b>{percent}%</b>
+          <b>Обработано: {percent}%</b>
         </div>
         <progress value={job.checkpoint} max={job.total} />
         <p>
           Попытка {job.attempt} · Проверка:{" "}
-          {job.fault === "none" ? "штатная" : job.fault} · Сохраняем прогресс
+          {faultName[job.fault] ?? job.fault} · Сохраняем прогресс
           после каждого пакета.
         </p>
         {job.error && (
           <div className="hint warm">
             <TriangleAlert />
-            {job.error} ·{" "}
+            {job.error === "checkpoint-50%" ? "Пауза на половине переноса" : job.error} ·{" "}
             {job.error.startsWith("401")
               ? "Проверьте подключение amoCRM и повторите."
               : running

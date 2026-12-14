@@ -51,6 +51,18 @@ class CRMRow(Base):
     origin: Mapped[str]
 
 
+class DestinationReceipt(Base):
+    """Durable proof of a destination write, independent of the worker's checkpoint."""
+
+    __tablename__ = "destination_receipt"
+    job: Mapped[str] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(primary_key=True)
+    uid: Mapped[str] = mapped_column(primary_key=True)
+    request_hash: Mapped[str]
+    result_hash: Mapped[str]
+    outcome: Mapped[str]
+
+
 class Snapshot(Base):
     __tablename__ = "entity_snapshot"
     id: Mapped[str] = mapped_column(primary_key=True)

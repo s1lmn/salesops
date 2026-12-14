@@ -31,7 +31,7 @@ class Preview(Strict):
     stage_mapping: dict[str, str] = Field(default_factory=dict)
     user_mapping: dict[str, str] = Field(default_factory=dict)
     policy: Literal["skip", "update", "manual"] = "skip"
-    fault: Literal["none", "half", "401", "429", "partial"] = "none"
+    fault: Literal["none", "half", "401", "429", "partial", "edit"] = "none"
 
 
 class Approval(Strict):
