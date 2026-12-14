@@ -9,7 +9,7 @@ docker compose config -q
 docker compose up --build
 ```
 
-URL: [http://127.0.0.1:3722](http://127.0.0.1:3722). Открыт только loopback-порт Next. `schema` поднимает версию БД и заполняет демо до старта симуляторов. Постоянные данные живут в томе `demo-db`. `docker compose down` останавливает стенд, не удаляя том. Проверить состояние: `docker compose ps -a` и `docker compose logs --tail=40 worker api`. По умолчанию используется заведомо демонстрационное значение пароля изолированной БД. Не переиспользуйте его.
+URL: [http://127.0.0.1:3722](http://127.0.0.1:3722). Открыт только loopback-порт Next. `schema` поднимает версию БД и заполняет демо до старта симуляторов. Команда контейнера worker: `python -m salesops.worker`. Compose ждёт, что действует именно этот процесс, а не HTTP-процесс образа. Постоянные данные живут в томе `demo-db`. `docker compose down` останавливает стенд, не удаляя том. Проверить состояние: `docker compose ps -a` и `docker compose logs --tail=40 worker api`. По умолчанию используется заведомо демонстрационное значение пароля изолированной БД. Не переиспользуйте его.
 
 **2. Минимальный Linux-профиль.** Проверен на Debian 13 x86-64, Python 3.12 с venv, Node.js 24, npm, curl, DejaVu Sans в `/usr/share/fonts/truetype/dejavu`. Для Debian / Ubuntu потребуются `python3-venv` и `fonts-dejavu-core`; на macOS удобнее профиль Compose. Из корня: `bash demo.sh`. Скрипт создаёт `.venv`, ставит зависимости по lock-файлам, собирает production Next, слушает 127.0.0.1:3722 и 127.0.0.1:8722. Запуск после сборки: `bash scripts/serve.sh`. SQLite: `.data/salesops-demo.sqlite3`. Остановка Ctrl+C. Логи запуска локальны, `.data/*.log` не коммитятся.
 

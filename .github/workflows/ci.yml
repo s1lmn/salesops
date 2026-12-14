@@ -28,10 +28,19 @@ jobs:
       - run: python -m pytest -q
       - run: npm ci --prefix web
       - run: npm run lint --prefix web && npm run typecheck --prefix web && npm run build --prefix web
-      - run: bash scripts/serve.sh python scripts/journey.py
-      - run: docker compose config -q && docker compose up --build -d --wait --wait-timeout 180
-      - run: python scripts/journey.py
+      - name: User journey on standalone SQLite
+        run: bash scripts/serve.sh python scripts/journey.py
+      - name: Start Compose with the PostgreSQL / Redis worker
+        run: docker compose config -q && docker compose up --build -d --wait --wait-timeout 180
+      - name: User journey on Compose
+        run: python scripts/journey.py
       - if: failure()
-        run: docker compose ps && docker compose logs --tail=60 api worker web
+        run: docker compose ps -a && docker compose logs --tail=80 schema api worker bitrix amo redis web
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-failure
+          path: .data/failed.png
+          if-no-files-found: ignore
       - if: always()
         run: docker compose down
