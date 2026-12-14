@@ -3,16 +3,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   ArrowRightLeft,
-  Box,
   Check,
-  CircleDashed,
-  Cloud,
   FileText,
   Inbox,
   Kanban,
   LayoutDashboard,
   LoaderCircle,
-  LockKeyhole,
   LogOut,
   Menu,
   ScanLine,
@@ -27,13 +23,19 @@ import type { Session } from "../lib/types";
 import { ru, type Page, type Role } from "../lib/ru";
 import { Brand, Keys, Wait } from "../components/ui";
 import { Overview } from "../components/Overview";
-import { Connections, Diagnostics, InboxView, Pipeline, RulesView } from "../components/Operations";
+import {
+  Connections,
+  Diagnostics,
+  InboxView,
+  Pipeline,
+  RulesView,
+} from "../components/Operations";
 import { Migration } from "../components/Migration";
 import { Documents } from "../components/Documents";
 
 const sections: Record<string, Page[]> = {
-  Продажи: ["overview", "inbox", "pipeline", "documents"],
   Данные: ["migration", "diagnostics", "connections", "rules"],
+  Продажи: ["overview", "inbox", "pipeline", "documents"],
 };
 const icons = {
   overview: LayoutDashboard,
@@ -70,41 +72,6 @@ function SignIn({ onLogin }: { onLogin: (s: Session) => void }) {
   const [pending, wait] = useState(false);
   return (
     <div className="entry">
-      <div className="cover">
-        <Brand />
-        <div>
-          <div className="kicker">CRM MIGRATION & REVENUE OPERATIONS</div>
-          <h1>
-            Каждая сделка
-            <br />
-            на своём месте.
-          </h1>
-          <p>Перенесите воронку между CRM, проверьте связи и верните пропущенные заявки в работу.</p>
-        </div>
-        <svg className="waves" viewBox="0 0 600 260" fill="none" aria-hidden="true">
-          {Array.from({ length: 29 }, (_, i) => (
-            <path
-              key={i}
-              d={
-                "M -20 " +
-                (5 + i * 7) +
-                " C 180 " +
-                (30 + i * 8) +
-                " 260 " +
-                (320 - i * 10) +
-                " 650 " +
-                (152 - i * 5)
-              }
-              stroke={i % 5 === 0 ? "#c8fff5" : "#b1c2ff"}
-              strokeWidth={i % 5 === 0 ? 3 : 1}
-              opacity={0.45 + i * 0.017}
-            />
-          ))}
-        </svg>
-        <small>
-          <LockKeyhole /> Локальная лаборатория · Только синтетические данные
-        </small>
-      </div>
       <form
         className="sign"
         onSubmit={async (e) => {
@@ -112,7 +79,9 @@ function SignIn({ onLogin }: { onLogin: (s: Session) => void }) {
           wait(true);
           fail("");
           try {
-            onLogin(await request<Session>("/auth/login", "POST", { role, password }));
+            onLogin(
+              await request<Session>("/auth/login", "POST", { role, password }),
+            );
           } catch (err) {
             fail((err as Error).message);
           } finally {
@@ -120,15 +89,15 @@ function SignIn({ onLogin }: { onLogin: (s: Session) => void }) {
           }
         }}
       >
-        <div className="mobileBrand">
-          <Brand />
-        </div>
-        <div className="kicker">
-          <CircleDashed /> AURORA / DEMO
-        </div>
-        <h2>Вход в SalesOps</h2>
-        <p>Выберите роль. Пароль для локального демо подставится автоматически.</p>
-        <div className="profiles">
+        <Brand />
+        <header>
+          <h1>Вход в рабочую область</h1>
+          <p>Перенос CRM, сверка записей и обработка входящих заявок.</p>
+        </header>
+        <p className="fieldLabel" id="roles">
+          Роль
+        </p>
+        <div className="profiles" role="group" aria-labelledby="roles">
           {Keys(ru.roles).map((r) => (
             <button
               type="button"
@@ -164,17 +133,24 @@ function SignIn({ onLogin }: { onLogin: (s: Session) => void }) {
             <LoaderCircle className="spin" />
           ) : (
             <>
-              Войти в лабораторию <ArrowRight />
+              Войти <ArrowRight />
             </>
           )}
         </button>
-        <small>Без доступа к рабочим CRM и реальной отправки сообщений.</small>
+        <small>
+          Синтетические данные. Пароль подставляется при выборе роли.
+        </small>
       </form>
     </div>
   );
 }
 
-type Confirmation = { heading: string; text: string; label: string; done: (yes: boolean) => void };
+type Confirmation = {
+  heading: string;
+  text: string;
+  label: string;
+  done: (yes: boolean) => void;
+};
 function Confirm({ item }: { item: Confirmation }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -250,13 +226,20 @@ export default function App() {
       <SignIn
         onLogin={(s) => {
           sign(s);
-          go("overview");
+          go(s.role === "admin" ? "migration" : "overview");
         }}
       />
     );
-  const here = Object.hasOwn(components, page) && can(session.role, page) ? page : "overview";
+  const start = session.role === "admin" ? "migration" : "overview";
+  const here =
+    Object.hasOwn(components, page) && can(session.role, page) ? page : start;
   const View = components[here];
-  async function mutate<T>(url: string, body: unknown = {}, message = "", method = "POST") {
+  async function mutate<T>(
+    url: string,
+    body: unknown = {},
+    message = "",
+    method = "POST",
+  ) {
     if (gate.current) return;
     gate.current = true;
     lock(true);
@@ -272,7 +255,9 @@ export default function App() {
     }
   }
   return (
-    <AppContext.Provider value={{ session, go, confirm, mutate, busy, announce }}>
+    <AppContext.Provider
+      value={{ session, go, confirm, mutate, busy, announce }}
+    >
       <a
         className="skip"
         href="#content"
@@ -283,23 +268,25 @@ export default function App() {
       >
         К содержимому
       </a>
-      {mobile && <button className="veil" onClick={() => toggle(false)} aria-label="Закрыть навигацию" />}
+      {mobile && (
+        <button
+          className="veil"
+          onClick={() => toggle(false)}
+          aria-label="Закрыть навигацию"
+        />
+      )}
       <aside className={mobile ? "shown" : ""}>
         <div className="row between logo">
           <Brand />
-          <button className="icon mobileMenu" aria-label="Закрыть" onClick={() => toggle(false)}>
+          <button
+            className="icon mobileMenu"
+            aria-label="Закрыть"
+            onClick={() => toggle(false)}
+          >
             <X />
           </button>
         </div>
-        <div className="org">
-          <div>
-            <Box />
-          </div>
-          <div>
-            <b>Студия «Север»</b>
-            <small>Aurora · Demo</small>
-          </div>
-        </div>
+        <div className="org">Студия «Север»</div>
         <nav>
           {Object.entries(sections).map(
             ([caption, pages]) =>
@@ -327,18 +314,11 @@ export default function App() {
           )}
         </nav>
         <footer>
-          <div className="environment">
-            <Cloud />
-            <div>
-              <b>Локальный режим</b>
-              <small>Без внешней записи</small>
-            </div>
-          </div>
           <div className="profile">
             <span className="avatar">{ru.roles[session.role].slice(0, 1)}</span>
             <div>
               <b>{ru.roles[session.role]}</b>
-              <small>{session.role} · demo</small>
+              <small>Локальная сессия</small>
             </div>
             <button
               className="icon"
@@ -358,7 +338,11 @@ export default function App() {
       </aside>
       <div className="surface">
         <div className="topbar">
-          <button className="icon mobileMenu" aria-label="Меню" onClick={() => toggle(!mobile)}>
+          <button
+            className="icon mobileMenu"
+            aria-label="Меню"
+            onClick={() => toggle(!mobile)}
+          >
             <Menu />
           </button>
           <div className="breadcrumb">
@@ -369,7 +353,7 @@ export default function App() {
           <div className="topStatus">
             {busy && <LoaderCircle className="spin" />}
             <span className="signal" />
-            Синтетические данные
+            Демо-данные
           </div>
         </div>
         <main id="content" tabIndex={-1} aria-busy={busy}>
@@ -377,10 +361,17 @@ export default function App() {
         </main>
       </div>
       {notice && (
-        <div className={"toast" + (notice.error ? " fail" : "")} role={notice.error ? "alert" : "status"}>
+        <div
+          className={"toast" + (notice.error ? " fail" : "")}
+          role={notice.error ? "alert" : "status"}
+        >
           {notice.error ? <TriangleAlert /> : <Check />}
           {notice.text}
-          <button className="icon" aria-label="Скрыть" onClick={() => notify(undefined)}>
+          <button
+            className="icon"
+            aria-label="Скрыть"
+            onClick={() => notify(undefined)}
+          >
             <X />
           </button>
         </div>

@@ -1,10 +1,11 @@
 """Exercise the production web entry point on a fresh, synthetic workspace.
 
-Set CAPTURE=1 to regenerate the five README screenshots and RECORD=1 for a human-paced
+Set CAPTURE=1 to regenerate the six README screenshots and RECORD=1 for a human-paced
 walkthrough. CHROMIUM_PATH can point to an installed Chromium instead of Playwright's.
 """
 
 import os
+from contextlib import suppress
 from pathlib import Path
 from time import perf_counter
 
@@ -64,15 +65,19 @@ def nav(page: Page, name: str):
 
 def walkthrough(page: Page):
     page.goto(BASE)
-    expect(button(page, "Войти в лабораторию")).to_be_visible()
+    expect(button(page, "Войти")).to_be_visible()
     hold(page, 2)
-    click(page, "Войти в лабораторию")
+    click(page, "Войти")
+    expect(page.get_by_role("heading", name="Новый перенос")).to_be_visible()
+    expect(page.get_by_role("table").get_by_text("Переносов пока нет")).to_be_visible()
+    snapshot(page, "00-migration")
+    nav(page, "Обзор")
     expect(page.get_by_role("heading", name="Обзор продаж")).to_be_visible()
     expect(page.get_by_text("300", exact=True).first).to_be_visible()
     snapshot(page, "01-overview")
     hold(page, 4)
     click(page, "Начать перенос")
-    expect(page.get_by_role("heading", name="Откуда переносим данные?")).to_be_visible()
+    expect(page.get_by_role("heading", name="Новый перенос")).to_be_visible()
     hold(page, 2)
     click(page, "Создать снимок")
     expect(page.get_by_text("500", exact=True)).to_be_visible()
@@ -181,13 +186,20 @@ def additional(page: Page):
     click(page, "Сохранить этап")
     expect(page.get_by_text("Сделка обновлена")).to_be_visible()
     nav(page, "Миграция")
+    history = page.get_by_role("table")
+    expect(history.get_by_text("Завершено", exact=True)).to_be_visible()
+    history.get_by_role("button").first.click()
+    expect(page.get_by_text("Расхождений нет")).to_be_visible()
+    click(page, "К списку переносов")
     page.get_by_role("combobox", name="Источник", exact=True).select_option("csv")
     page.get_by_label("Содержимое CSV").fill("id,name,email\n1,Демо,valid@example.invalid\n2,,missing")
     click(page, "Создать снимок")
     expect(page.get_by_text("Исключено строк: 1")).to_be_visible()
     click(page, "Предпросмотр")
     expect(page.get_by_text("Новых записей")).to_be_visible()
-    print("Desktop: filters, connection, rules, Telegram opt-in, SLA, reply, kanban and CSV OK")
+    print(
+        "Desktop: filters, connection, rules, Telegram opt-in, SLA, reply, kanban, history reopen and CSV OK"
+    )
 
 
 def mobile(page: Page):
@@ -208,8 +220,10 @@ def mobile(page: Page):
         assert_fit(page)
     click(page, "Меню")
     click(page, "Выйти")
+    expect(page.get_by_role("heading", name="Вход в рабочую область")).to_be_visible()
+    assert_fit(page)
     click(page, "Наблюдатель")
-    click(page, "Войти в лабораторию")
+    click(page, "Войти")
     expect(page.get_by_role("heading", name="Обзор продаж")).to_be_visible()
     expect(button(page, "Начать перенос")).to_have_count(0)
     assert page.request.get(BASE + "/api/inbox").status == 403
@@ -219,10 +233,10 @@ def mobile(page: Page):
 
 def main():
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(
-            executable_path=os.getenv("CHROMIUM_PATH"),
-            args=["--disable-gpu", "--disable-dev-shm-usage"],
-        )
+        args = ["--disable-gpu", "--disable-dev-shm-usage"]
+        if os.getenv("CHROMIUM_LOW_MEMORY") == "1":
+            args.extend(["--single-process", "--no-zygote", "--renderer-process-limit=1"])
+        browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"), args=args)
         print("Chromium", browser.version)
         options = {"record_video_dir": str(ROOT / ".data"), "record_video_size": VIEW} if RECORD else {}
         context = browser.new_context(viewport=VIEW, locale="ru-RU", **options)
@@ -245,8 +259,11 @@ def main():
                 mobile(page)
             assert not errors, errors
         except Exception:
-            page.screenshot(path=".data/failed.png", full_page=True)
-            print("Last page:", page.url, page.locator("body").inner_text()[-700:], errors)
+            with suppress(Exception):
+                page.screenshot(path=".data/failed.png", full_page=True, timeout=2000)
+                print(
+                    "Last page:", page.url, page.locator("body").inner_text(timeout=2000)[-700:], errors
+                )
             raise
         finally:
             video = page.video

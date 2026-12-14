@@ -10,11 +10,11 @@ A reproducible portfolio lab, **not a client deployment**. Synthetic contacts, d
 docker compose up --build
 ```
 
-Open [127.0.0.1:3722](http://127.0.0.1:3722). Select **Администратор** (Admin) and choose **Войти в лабораторию**. A public demo password is prefilled. The UI is in Russian. Do not expose this local demo to the internet.
+Open [127.0.0.1:3722](http://127.0.0.1:3722). Select **Администратор** (Admin) and choose **Войти**. A public demo password is prefilled. The UI is in Russian. Do not expose this local demo to the internet.
 
 On Linux with Python 3.12, Node.js 24, npm, curl and DejaVu Sans, **`bash demo.sh`** builds a second, tested profile with SQLite, an embedded worker and in-process simulator ports. The full profile uses PostgreSQL, Redis and two HTTP simulator processes.
 
-1. Select **Начать перенос** → **Создать снимок**. Set the fault selector to **Остановка на 50%**.
+1. On **Миграция**, select **Создать снимок**. Set the fault selector to **Остановка на 50%**.
 2. Inspect the preview. Email and phone matches are not permission to merge contact histories.
 3. Approve, start and resume at 494/988 using **Продолжить**. Read the destination and inspect the ID map. The fixture reconciles 300 deals, 988 records and 2,215 links.
 4. Open **Диагностика**. Find five absent external IDs; confirm a single recovery.

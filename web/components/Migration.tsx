@@ -1,12 +1,10 @@
 import { useEffect, useState } from "react";
 import {
   ArrowLeft,
-  ArrowRight,
   Check,
   CheckCircle,
   CircleDashed,
   Download,
-  FileSpreadsheet,
   Info,
   Pause,
   Play,
@@ -19,7 +17,8 @@ import type { Duplicate, Job, Report, Snapshot } from "../lib/types";
 import { dateTime, ru } from "../lib/ru";
 import { Badge, Empty, Header, Keys, Next, Wait } from "./ui";
 
-const active = (job: Job) => ["queued", "retrying", "running"].includes(job.status);
+const active = (job: Job) =>
+  ["queued", "retrying", "running"].includes(job.status);
 
 function Counts({ counts }: { counts: Snapshot["counts"] }) {
   return (
@@ -32,25 +31,6 @@ function Counts({ counts }: { counts: Snapshot["counts"] }) {
             <small>{ru.entities[k]}</small>
           </div>
         ))}
-    </div>
-  );
-}
-function Route({ csv = false }: { csv?: boolean }) {
-  return (
-    <div className="route">
-      <div className={"emblem " + (csv ? "csv" : "bitrix")}>{csv ? <FileSpreadsheet /> : "24"}</div>
-      <div>
-        <small>Источник</small>
-        <h3>{csv ? "CSV" : "Битрикс24"}</h3>
-      </div>
-      <div className="routeLine">
-        <ArrowRight />
-      </div>
-      <div className="emblem amo">a</div>
-      <div>
-        <small>Назначение</small>
-        <h3>amoCRM</h3>
-      </div>
     </div>
   );
 }
@@ -70,25 +50,25 @@ function Capture({
   return (
     <>
       <section className="card stack">
-        <div className="cardHead">
-          <h2>Откуда переносим данные?</h2>
-          <Badge tone="accent">Шаг 1 из 5</Badge>
+        <div>
+          <h2>Новый перенос</h2>
+          <p>
+            Сначала снимок источника. Запись в целевую CRM начнётся только после
+            подтверждения.
+          </p>
         </div>
-        <p>
-          Снимок сохраняет текущее состояние источника. До подтверждения данных в назначении не появится.
-        </p>
         <div className="inputs two">
           <label>
             Источник
             <select value={source} onChange={(e) => set(e.target.value)}>
-              <option value="bitrix">Битрикс24 · Simulator</option>
+              <option value="bitrix">Битрикс24 (симулятор)</option>
               <option value="csv">CSV · импорт контактов</option>
             </select>
           </label>
           <label>
             Назначение
             <select aria-label="Целевая CRM" defaultValue="amo">
-              <option value="amo">amoCRM · Simulator</option>
+              <option value="amo">amoCRM (симулятор)</option>
             </select>
           </label>
         </div>
@@ -116,9 +96,7 @@ function Capture({
               />
             </label>
           </>
-        ) : (
-          <Route />
-        )}
+        ) : null}
         <footer className="actions">
           <Next
             disabled={busy || (source === "csv" && !csv)}
@@ -138,29 +116,65 @@ function Capture({
       <section className="card">
         <div className="cardHead">
           <h2>История переносов</h2>
-          <button className="icon" aria-label="Обновить список" onClick={jobs.reload}>
+          <button
+            className="icon"
+            aria-label="Обновить список"
+            onClick={jobs.reload}
+          >
             <RefreshCw />
           </button>
         </div>
         {!jobs.data ? (
           <Wait error={jobs.error} reload={jobs.reload} />
-        ) : jobs.data.length ? (
-          jobs.data.map((j) => (
-            <button className="jobLine" key={j.id} onClick={() => onSelect(j)}>
-              <code>{j.id}</code>
-              <span>{dateTime(j.created)}</span>
-              <Badge tone={j.status === "completed" ? "ok" : "accent"}>{ru.jobs[j.status]}</Badge>
-              <ArrowRight />
-            </button>
-          ))
         ) : (
-          <Empty title="Здесь появятся снимки с предпросмотром" />
+          <div className="tableWrap history">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Задание</th>
+                  <th scope="col">Создано · МСК</th>
+                  <th scope="col">Статус</th>
+                </tr>
+              </thead>
+              <tbody>
+                {jobs.data.length ? (
+                  jobs.data.map((j) => (
+                    <tr key={j.id}>
+                      <td>
+                        <button className="link" onClick={() => onSelect(j)}>
+                          <code>{j.id}</code>
+                        </button>
+                      </td>
+                      <td>{dateTime(j.created)}</td>
+                      <td>
+                        <span className={"jobState " + j.status}>
+                          {ru.jobs[j.status]}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={3}>Переносов пока нет</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
     </>
   );
 }
-function Mapping({ snap, next, back }: { snap: Snapshot; next: (j: Job) => void; back: () => void }) {
+function Mapping({
+  snap,
+  next,
+  back,
+}: {
+  snap: Snapshot;
+  next: (j: Job) => void;
+  back: () => void;
+}) {
   const { busy, mutate } = useApp();
   const [segment, map] = useState("segment");
   const [policy, change] = useState("skip");
@@ -172,7 +186,7 @@ function Mapping({ snap, next, back }: { snap: Snapshot; next: (j: Job) => void;
     <section className="card stack">
       <div className="cardHead">
         <h2>Соответствия</h2>
-        <Badge>{snap.id}</Badge>
+        <code>{snap.id}</code>
       </div>
       <Counts counts={snap.counts} />
       {snap.errors.length > 0 && (
@@ -207,7 +221,9 @@ function Mapping({ snap, next, back }: { snap: Snapshot; next: (j: Job) => void;
                   {u.name} →
                   <select
                     value={owners[u.id] || u.id}
-                    onChange={(e) => setOwners({ ...owners, [u.id]: e.target.value })}
+                    onChange={(e) =>
+                      setOwners({ ...owners, [u.id]: e.target.value })
+                    }
                   >
                     {snap.users.map((x) => (
                       <option key={x.id} value={x.id}>
@@ -227,7 +243,9 @@ function Mapping({ snap, next, back }: { snap: Snapshot; next: (j: Job) => void;
                   {s.pipeline} · {s.title} →
                   <select
                     value={stages[s.id] || s.id}
-                    onChange={(e) => setStages({ ...stages, [s.id]: e.target.value })}
+                    onChange={(e) =>
+                      setStages({ ...stages, [s.id]: e.target.value })
+                    }
                   >
                     {snap.stages
                       .filter((x) => x.pipeline === s.pipeline)
@@ -249,7 +267,9 @@ function Mapping({ snap, next, back }: { snap: Snapshot; next: (j: Job) => void;
           <select value={policy} onChange={(e) => change(e.target.value)}>
             <option value="skip">Оставить целевую</option>
             <option value="manual">Решить вручную</option>
-            {snap.source === "bitrix" && <option value="update">Обновить только segment</option>}
+            {snap.source === "bitrix" && (
+              <option value="update">Обновить только segment</option>
+            )}
           </select>
         </label>
         <label>
@@ -265,7 +285,8 @@ function Mapping({ snap, next, back }: { snap: Snapshot; next: (j: Job) => void;
       </div>
       <div className="hint">
         <Info />
-        Контакты сохраняются раздельно. Общее поле не означает, что у записей один владелец.
+        Контакты сохраняются раздельно. Общее поле не означает, что у записей
+        один владелец.
       </div>
       <footer className="actions between">
         <button onClick={back}>
@@ -277,7 +298,10 @@ function Mapping({ snap, next, back }: { snap: Snapshot; next: (j: Job) => void;
             mark(true);
             const result = await mutate<Job>("/migrations/preview", {
               snapshot_id: snap.id,
-              field_mapping: segment && snap.source === "bitrix" ? { uf_segment: segment } : {},
+              field_mapping:
+                segment && snap.source === "bitrix"
+                  ? { uf_segment: segment }
+                  : {},
               stage_mapping: stages,
               user_mapping: owners,
               policy,
@@ -298,7 +322,14 @@ function DuplicateReview({ job }: { job: Job }) {
   const { mutate, busy } = useApp();
   const pairs = useData<Duplicate[]>("/duplicates?job=" + job.id);
   async function resolve(id: string, decision: string) {
-    if (await mutate("/duplicates/" + id + "/resolve", { decision }, "Решение сохранено")) pairs.reload();
+    if (
+      await mutate(
+        "/duplicates/" + id + "/resolve",
+        { decision },
+        "Решение сохранено",
+      )
+    )
+      pairs.reload();
   }
   if (!pairs.data) return <Wait error={pairs.error} reload={pairs.reload} />;
   return (
@@ -309,17 +340,27 @@ function DuplicateReview({ job }: { job: Job }) {
             {d.left} / {d.right}
           </code>
           <Badge tone={d.reason !== "email" ? "warn" : ""}>
-            {d.reason === "phone" ? "Общий телефон" : d.reason === "target" ? "Конфликт" : "Email"}
+            {d.reason === "phone"
+              ? "Общий телефон"
+              : d.reason === "target"
+                ? "Конфликт"
+                : "Email"}
           </Badge>
           {d.decision ? (
             <Badge tone="ok">Решено: {d.decision}</Badge>
           ) : d.reason === "target" ? (
             <div className="row wrap">
-              <button disabled={busy} onClick={() => resolve(d.id, "keep_target")}>
+              <button
+                disabled={busy}
+                onClick={() => resolve(d.id, "keep_target")}
+              >
                 Оставить целевую
               </button>
               {d.left.includes(":deals:") && (
-                <button disabled={busy} onClick={() => resolve(d.id, "update_segment")}>
+                <button
+                  disabled={busy}
+                  onClick={() => resolve(d.id, "update_segment")}
+                >
                   Обновить сегмент
                 </button>
               )}
@@ -336,15 +377,25 @@ function DuplicateReview({ job }: { job: Job }) {
   );
 }
 
-function Preview({ job, proceed, back }: { job: Job; proceed: () => void; back: () => void }) {
+function Preview({
+  job,
+  proceed,
+  back,
+}: {
+  job: Job;
+  proceed: () => void;
+  back: () => void;
+}) {
   const p = job.preview;
   return (
     <section className="card stack">
-      <div className="cardHead">
+      <div>
         <h2>Результат пробного запуска</h2>
-        <Badge tone="accent">Без записи</Badge>
+        <p>
+          {p.source === "csv" ? "CSV" : "Битрикс24"} → amoCRM. Запись не
+          выполнялась.
+        </p>
       </div>
-      <Route csv={p.source === "csv"} />
       <Counts counts={p.counts} />
       <div className="resultGrid">
         <div>
@@ -361,7 +412,8 @@ function Preview({ job, proceed, back }: { job: Job; proceed: () => void; back: 
         <TriangleAlert />
         <div>
           <b>
-            Совпадений email: {p.matches.email || 0} · Общих телефонов: {p.matches.phone || 0}
+            Совпадений email: {p.matches.email || 0} · Общих телефонов:{" "}
+            {p.matches.phone || 0}
           </b>
           <br />
           Истории не объединяются. Без решения пары останутся в очереди.
@@ -382,8 +434,8 @@ function Preview({ job, proceed, back }: { job: Job; proceed: () => void; back: 
           {Object.entries(p.unsupported)
             .map(([key, n]) => key + " (" + n + ")")
             .join(", ")}
-          . Ошибки строк: {p.invalid.length}. Телефоны без определённой страны сохраняются без догадок:{" "}
-          {p.unknown_phones}.
+          . Ошибки строк: {p.invalid.length}. Телефоны без определённой страны
+          сохраняются без догадок: {p.unknown_phones}.
         </div>
       </div>
       <footer className="actions between">
@@ -396,7 +448,15 @@ function Preview({ job, proceed, back }: { job: Job; proceed: () => void; back: 
     </section>
   );
 }
-function Approval({ job, back, next }: { job: Job; back: () => void; next: (j: Job) => void }) {
+function Approval({
+  job,
+  back,
+  next,
+}: {
+  job: Job;
+  back: () => void;
+  next: (j: Job) => void;
+}) {
   const [checked, check] = useState(false);
   const { busy, mutate } = useApp();
   return (
@@ -404,12 +464,16 @@ function Approval({ job, back, next }: { job: Job; back: () => void; next: (j: J
       <ShieldCheck className="standout" />
       <h2>Подтверждение переноса</h2>
       <p>
-        Будет обработано {job.total} записей. Политика конфликтов: {job.policy}. Назначение: локальный
-        симулятор amoCRM. Внешние системы не используются.
+        Будет обработано {job.total} записей. Политика конфликтов: {job.policy}.
+        Назначение: локальный симулятор amoCRM. Внешние системы не используются.
       </p>
       <label className="check">
-        <input type="checkbox" checked={checked} onChange={(e) => check(e.target.checked)} />Я проверил
-        соответствия и исключения
+        <input
+          type="checkbox"
+          checked={checked}
+          onChange={(e) => check(e.target.checked)}
+        />
+        Я проверил соответствия и исключения
       </label>
       <footer className="actions between">
         <button onClick={back}>
@@ -420,7 +484,9 @@ function Approval({ job, back, next }: { job: Job; back: () => void; next: (j: J
           disabled={busy || !checked}
           className="primary"
           onClick={async () => {
-            const r = await mutate<Job>("/migrations/" + job.id + "/approve", { confirm: true });
+            const r = await mutate<Job>("/migrations/" + job.id + "/approve", {
+              confirm: true,
+            });
             if (r) next(r);
           }}
         >
@@ -498,8 +564,8 @@ function Result({ job, report }: { job: Job; report: Report }) {
         <DuplicateReview job={job} />
       </details>
       <p>
-        Только записи этого снимка · {dateTime(report.checked)} МСК. Отчёт восстановления не удаляет
-        данные.
+        Только записи этого снимка · {dateTime(report.checked)} МСК. Отчёт
+        восстановления не удаляет данные.
       </p>
       <div className="row wrap">
         <a
@@ -510,7 +576,11 @@ function Result({ job, report }: { job: Job; report: Report }) {
           <Download />
           Сверка · JSON
         </a>
-        <a className="button" href={"/api/migrations/" + job.id + "/recovery"} download="recovery.json">
+        <a
+          className="button"
+          href={"/api/migrations/" + job.id + "/recovery"}
+          download="recovery.json"
+        >
           <Download />
           Карта ID
         </a>
@@ -519,7 +589,13 @@ function Result({ job, report }: { job: Job; report: Report }) {
   );
 }
 
-function Execution({ job, onChange }: { job: Job; onChange: (j: Job) => void }) {
+function Execution({
+  job,
+  onChange,
+}: {
+  job: Job;
+  onChange: (j: Job) => void;
+}) {
   const { mutate, busy, go, announce } = useApp();
   const [report, setReport] = useState<Report>();
   const url = "/migrations/" + job.id;
@@ -567,8 +643,9 @@ function Execution({ job, onChange }: { job: Job; onChange: (j: Job) => void }) 
         </div>
         <progress value={job.checkpoint} max={job.total} />
         <p>
-          Попытка {job.attempt} · Проверка: {job.fault === "none" ? "штатная" : job.fault} · Сохраняем
-          прогресс после каждого пакета.
+          Попытка {job.attempt} · Проверка:{" "}
+          {job.fault === "none" ? "штатная" : job.fault} · Сохраняем прогресс
+          после каждого пакета.
         </p>
         {job.error && (
           <div className="hint warm">
@@ -588,7 +665,11 @@ function Execution({ job, onChange }: { job: Job; onChange: (j: Job) => void }) 
               {job.cancel ? "Останавливаем…" : "Остановить"}
             </button>
           ) : !job.report ? (
-            <button className="primary" onClick={() => run("execute")} disabled={busy}>
+            <button
+              className="primary"
+              onClick={() => run("execute")}
+              disabled={busy}
+            >
               <Play />
               {job.status === "approved" ? "Запустить перенос" : "Продолжить"}
             </button>
@@ -610,7 +691,9 @@ function Execution({ job, onChange }: { job: Job; onChange: (j: Job) => void }) 
               Сверить сейчас
             </button>
           )}
-          {job.error?.startsWith("401") && <button onClick={() => go("connections")}>Подключения</button>}
+          {job.error?.startsWith("401") && (
+            <button onClick={() => go("connections")}>Подключения</button>
+          )}
         </div>
       </section>
       {latest && <Result job={job} report={latest} />}
@@ -634,7 +717,7 @@ export function Migration() {
   };
   return (
     <>
-      <Header title="Миграция" detail="Из снимка источника в проверенный набор связанных записей">
+      <Header title="Миграция" detail="Битрикс24 / CSV → amoCRM">
         {step > 0 && <button onClick={reset}>К списку переносов</button>}
       </Header>
       <ol className="steps">
@@ -644,7 +727,9 @@ export function Migration() {
             className={step > i ? "done" : step === i ? "current" : ""}
             aria-current={step === i ? "step" : undefined}
           >
-            <span>{step > i ? <Check /> : step === i ? <CircleDashed /> : i + 1}</span>
+            <span>
+              {step > i ? <Check /> : step === i ? <CircleDashed /> : i + 1}
+            </span>
             {name}
           </li>
         ))}
@@ -658,11 +743,19 @@ export function Migration() {
           onSelect={choose}
         />
       )}
-      {step === 1 && snapshot && <Mapping snap={snapshot} back={reset} next={choose} />}
-      {step === 2 && job && (
-        <Preview job={job} proceed={() => set(3)} back={() => set(snapshot ? 1 : 0)} />
+      {step === 1 && snapshot && (
+        <Mapping snap={snapshot} back={reset} next={choose} />
       )}
-      {step === 3 && job && <Approval job={job} back={() => set(2)} next={choose} />}
+      {step === 2 && job && (
+        <Preview
+          job={job}
+          proceed={() => set(3)}
+          back={() => set(snapshot ? 1 : 0)}
+        />
+      )}
+      {step === 3 && job && (
+        <Approval job={job} back={() => set(2)} next={choose} />
+      )}
       {step === 4 && job && <Execution job={job} onChange={update} />}
     </>
   );
