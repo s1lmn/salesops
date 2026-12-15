@@ -1,6 +1,6 @@
 # SalesOps · CRM migration and revenue operations
 
-**[Open the public demo](https://egor-ivanov-demo-lab.s1lm3n.chatgpt.site/salesops/index.html)** · Synthetic data, browser-local reset, no connection to production systems.
+**[Interactive demo files](public-demo/).** Serve `public-demo/` locally or copy it to your static website. Uses synthetic data and resets on reload.
 
 A reproducible portfolio lab, **not a client deployment**. Synthetic contacts, deals, tasks and inbound events make a migration failure visible and recoverable. No paid accounts are needed.
 
