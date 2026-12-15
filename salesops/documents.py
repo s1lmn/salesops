@@ -1,3 +1,6 @@
+from datetime import datetime
+from email import policy
+from email.message import EmailMessage
 from io import BytesIO
 from pathlib import Path
 from threading import Lock
@@ -156,6 +159,29 @@ def pdf(doc: Proposal, tpl: Template) -> bytes:
         page.showPage()
         page.save()
         return stream.getvalue()
+
+
+def draft(doc: Proposal, tpl: Template) -> bytes:
+    """Portable MIME draft. No envelope, recipient, contact lookup or transport."""
+    msg = EmailMessage(policy=policy.SMTP)
+    msg["Date"] = datetime.fromisoformat(doc.created)
+    msg["Subject"] = f"{tpl.heading} № {doc.id.upper()} · Демо"
+    msg["X-Unsent"] = "1"
+    msg.set_content(
+        f"Здравствуйте!\n\nВо вложении предложение для {doc.buyer}.\n"
+        f"Позиций: {len(doc.lines)}. Итого: {rub(doc.total)} (без НДС).\n"
+        "Срок действия: 14 дней. Демо, не для оплаты.\n\n"
+        f"{tpl.seller}\n",
+        charset="utf-8",
+        cte="quoted-printable",
+    )
+    msg.add_attachment(
+        pdf(doc, tpl),
+        maintype="application",
+        subtype="pdf",
+        filename=f"salesops-{doc.id}.pdf",
+    )
+    return msg.as_bytes()
 
 
 def docx(doc: Proposal, tpl: Template) -> bytes:

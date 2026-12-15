@@ -7,6 +7,8 @@ walkthrough. CHROMIUM_PATH can point to an installed Chromium instead of Playwri
 
 import os
 from contextlib import suppress
+from email import policy
+from email.parser import BytesParser
 from pathlib import Path
 from time import perf_counter
 
@@ -145,6 +147,17 @@ def walkthrough(page: Page):
         assert link
         res = page.request.get(BASE + link)
         assert res.status == 200 and res.body().startswith(b"%PDF" if fmt == "pdf" else b"PK")
+    if os.getenv("CAPTURE_DRAFT") == "1":
+        if button(page, "Скрыть").is_visible():
+            click(page, "Скрыть")
+        page.screenshot(path=SHOTS / "05-proposal.png", full_page=True, animations="disabled")
+    with page.expect_download() as downloaded:
+        page.get_by_role("link", name="Скачать черновик .eml", exact=True).click()
+    message = BytesParser(policy=policy.default).parsebytes(downloaded.value.path().read_bytes())
+    assert message["To"] is None and message["X-Unsent"] == "1"
+    (attachment,) = message.iter_attachments()
+    assert attachment.get_content().startswith(b"%PDF")
+    print("Desktop: .eml draft download, no addressee, one PDF attached")
     click(page, "Тест отправки")
     hold(page, 2)
     click(page, "Только симуляция")

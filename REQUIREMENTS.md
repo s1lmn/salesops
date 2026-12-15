@@ -11,7 +11,7 @@
 | SO-05 | [Обработчик](salesops/worker.py), [карта ID](salesops/models.py), обратное чтение и отчёт | `test_a1_a2_halfway_and_replay`, `test_reconciliation_reads_actual_destination`, `test_cancel_and_lease` |
 | SO-06 | [Заявки](salesops/ops.py), `/inbox/events`, `/inbox/telegram`; имитация телефонии | `test_a5_parallel_delivery_and_consent` и браузер |
 | SO-07 | `assign`, `deadline`, `check_sla`, `/rules`, тестовые часы | `test_assignment_available_only_and_rotation`, `test_a5_weekend_closing_and_holiday`, `test_clock_and_response_all_local` |
-| SO-08 | [КП](salesops/documents.py), [форма](web/components/Documents.tsx), PDF, DOCX, подтверждение симуляции | `test_a7_documents_cyrillic_roundtrip`, `test_reject_document_overflow` |
+| SO-08 | [КП](salesops/documents.py), [форма](web/components/Documents.tsx), PDF, DOCX, [черновик EML и тест локального SMTP](scripts/check_draft.py), подтверждение симуляции | `test_a7_documents_cyrillic_roundtrip`, `test_reject_document_overflow` |
 | SO-09 | `scan`, `recover`, `/audit`, `/incidents` | `test_a4_all_five_recoveries_are_explicit`, `test_repeated_id_in_crm_is_detected`, `test_a6_destination_faults` |
 | SO-10 | [Когорты и фильтры](web/components/Overview.tsx), `analytics`, текущие и достигнутые состояния | `test_cohorts_export_and_kanban`, браузер, CSV и JSON |
 | Общий стандарт | [Роли и проверки](salesops/app.py), [версионирование](salesops/db.py), [CI](.github/workflows/ci.yml), [эксплуатация](RUNBOOK.md) | `test_a6_viewer`, `test_roles_and_csrf`, `test_reset_only_demo_and_migration`, `test_login_limiter_and_size_limit`; desktop и 375 px |

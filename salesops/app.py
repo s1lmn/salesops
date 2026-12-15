@@ -525,13 +525,23 @@ def create_app(store: Store | None = None, run_worker: bool | None = None) -> Fa
             return documents.prepare(db, req, role)
 
     @app.get("/documents/{id}/file")
-    def download(id: str, format: Literal["pdf", "docx"] = "pdf", role: str = staff):
+    def download(id: str, format: Literal["pdf", "docx", "eml"] = "pdf", role: str = staff):
         with repo.write() as db:
             record = db.get(Proposal, id)
             tpl = db.get(Template, "main")
             if not record or not tpl:
                 raise HTTPException(404, "Документ не найден")
+            if format == "eml":
+                lead = db.get(Lead, record.lead)
+                if not lead or not lead.consent:
+                    raise HTTPException(409, "Нет согласия на контакт")
             audit(db, role, "proposal." + format, id)
+        if format == "eml":
+            return Response(
+                documents.draft(record, tpl),
+                media_type="message/rfc822",
+                headers={"Content-Disposition": f'attachment; filename="salesops-{id}.eml"'},
+            )
         if format == "pdf":
             return Response(
                 documents.pdf(record, tpl),

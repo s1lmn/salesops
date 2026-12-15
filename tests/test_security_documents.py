@@ -1,3 +1,5 @@
+from email import policy
+from email.parser import BytesParser
 from io import BytesIO
 from zipfile import ZipFile
 
@@ -7,7 +9,7 @@ from pypdf import PdfReader
 from sqlalchemy import select, text
 
 from salesops.db import Store
-from salesops.models import Account, Revision
+from salesops.models import Account, Lead, Revision
 
 
 def test_a6_viewer(anonymous):
@@ -143,3 +145,41 @@ def test_reset_only_demo_and_migration(store, tmp_path):
         conn.execute(text("CREATE TABLE unrelated (id INTEGER)"))
     with pytest.raises(RuntimeError):
         other.bootstrap()
+
+
+def test_local_draft_round_trip_and_consent(client, store):
+    doc = client.post(
+        "/documents/preview",
+        json={
+            "lead": "L-0001",
+            "buyer": "Школа «Ветер»",
+            "lines": [
+                {"title": "Сопровождение", "qty": 3, "price": 12501},
+                {"title": "Доставка", "qty": 1, "price": 98},
+            ],
+        },
+    ).json()
+    path = "/documents/" + doc["id"] + "/file?format=eml"
+    response = client.get(path)
+    assert response.status_code == 200 and response.headers["content-type"] == "message/rfc822"
+    assert response.headers["content-disposition"].endswith(doc["id"] + '.eml"')
+    msg = BytesParser(policy=policy.default).parsebytes(response.content)
+    assert not msg.defects and msg["X-Unsent"] == "1"
+    assert "Демо" in msg["Subject"]
+    assert not any(name in msg for name in ("To", "Cc", "Bcc", "From", "Reply-To"))
+    text = msg.get_body().get_content()
+    assert "Школа «Ветер»" in text and "376,01 ₽" in text
+    (attachment,) = msg.iter_attachments()
+    assert attachment.get_content_type() == "application/pdf"
+    assert attachment.get_filename() == "salesops-" + doc["id"] + ".pdf"
+    content = PdfReader(BytesIO(attachment.get_content())).pages[0].extract_text()
+    assert "376,01 ₽" in content and "Сопровождение" in content and "Школа «Ветер»" in content
+    log = client.get("/audit").text
+    assert "proposal.eml" in log and "Ветер" not in log and "simulation-only" not in log
+    with store.write() as db:
+        db.get(Lead, "L-0001").consent = False
+    assert client.get(path).status_code == 409
+    assert client.get(path.replace("eml", "pdf")).status_code == 200
+    assert client.get("/audit").text.count("proposal.eml") == 1
+    login(client, "viewer")
+    assert client.get(path).status_code == 403

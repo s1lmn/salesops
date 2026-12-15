@@ -1081,7 +1081,8 @@
             "schema": {
               "enum": [
                 "pdf",
-                "docx"
+                "docx",
+                "eml"
               ],
               "type": "string",
               "default": "pdf",

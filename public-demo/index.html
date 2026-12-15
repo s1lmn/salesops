@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; object-src 'none'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Попробуйте продолжить остановленный перенос сделок, защитить ручную правку и сверить потерянные заявки в модели SalesOps.">
+  <title>SalesOps · Aurora / 300</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="demo.css">
+  <script defer src="demo.js"></script>
+</head>
+<body>
+<header class="wrap">
+  <strong class="logo"><img src="icon.svg" width="32" height="32" alt="">SalesOps</strong>
+  <span class="division" data-i="desk"></span>
+  <button id="lang" lang="en">EN</button>
+  <button id="reset" data-i="reset"></button>
+</header>
+<noscript>Включите JavaScript для интерактивного примера. / Enable JavaScript for this demo.</noscript>
+<main class="wrap">
+  <div class="intro">
+    <div><p class="kicker" data-i="demo"></p><h1 data-i="headline"></h1></div>
+    <p data-i="intro"></p>
+  </div>
+  <div class="grid">
+    <section class="task">
+      <div class="line"><span class="tag" id="status"></span><span class="job" id="job"></span></div>
+      <div id="result" aria-live="polite" role="status" aria-atomic="true">
+        <h2 id="question"></h2>
+        <p id="reason"></p>
+      </div>
+      <div class="progress-label"><label for="progress" data-i="processed"></label><strong id="counter"></strong></div>
+      <progress id="progress" max="988" value="0"></progress>
+      <button class="primary" id="primary"></button>
+      <div class="file">
+        <div class="line"><h3 data-i="deal"></h3><span data-i="field"></span></div>
+        <div class="change">
+          <div><span data-i="source"></span><b>B2B</b></div>
+          <svg width="48" height="16" viewBox="0 0 48 16" aria-hidden="true"><path d="M1 8h43m-7-6 7 6-7 6" stroke="currentColor" fill="none" stroke-width="1.8"/></svg>
+          <div><span data-i="target"></span><b id="segment"></b></div>
+        </div>
+        <p id="tip"></p>
+      </div>
+    </section>
+    <section class="ledger">
+      <div class="line"><h2 data-i="register"></h2><span class="job" id="ratio"></span></div>
+      <table>
+        <thead><tr><th data-i="category"></th><th data-i="source"></th><th data-i="saved"></th><th data-i="match"></th></tr></thead>
+        <tbody id="counts"></tbody>
+        <tfoot><tr><th scope="row" data-i="sum"></th><td>988</td><td id="received"></td><td id="verified"></td></tr></tfoot>
+      </table>
+      <div class="checks">
+        <div><b id="deals"></b><span data-i="verifiedDeals"></span></div>
+        <div><b id="links"></b><span data-i="verifiedLinks"></span></div>
+        <div><b id="mismatch"></b><span data-i="mismatch"></span></div>
+      </div>
+    </section>
+  </div>
+  <section class="inbox">
+    <div>
+      <p class="kicker" data-i="separate"></p>
+      <h2 data-i="inbox"></h2>
+      <p id="summary" aria-live="polite"></p>
+    </div>
+    <div class="actions">
+      <label id="choice" hidden><span data-i="choose"></span><select id="lead"></select></label>
+      <button id="recover"></button>
+      <button id="undo" data-i="cancel" hidden></button>
+    </div>
+  </section>
+  <footer>
+    <span data-i="model"></span>
+    <span data-i="safety"></span>
+  </footer>
+</main>
+</body>
+</html>

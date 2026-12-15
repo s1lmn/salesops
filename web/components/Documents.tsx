@@ -14,6 +14,7 @@ function Builder({ template, leads }: { template: Template; leads: Lead[] }) {
   const [lines, edit] = useState<Line[]>(template.lines);
   const [doc, preview] = useState<Proposal>();
   const [saved, mark] = useState(false);
+  const canContact = leads.find((item) => item.id === doc?.lead)?.consent === true;
   const total = lines.reduce((v, l) => v + l.price * l.qty, 0);
   function patch(i: number, line: Partial<Line>) {
     edit(lines.map((l, n) => (n === i ? { ...l, ...line } : l)));
@@ -104,12 +105,23 @@ function Builder({ template, leads }: { template: Template; leads: Lead[] }) {
               <Download />
               Скачать DOCX
             </a>
+            {canContact ? (
+              <>
+                <a className="button" href={"/api/documents/" + doc.id + "/file?format=eml"}>
+                  <Download />
+                  Скачать черновик .eml
+                </a>
+                <small>Письмо с PDF без адресата. Откройте в почтовой программе. Отправки нет.</small>
+              </>
+            ) : (
+              <small>Нет согласия на контакт. Доступны только PDF и DOCX.</small>
+            )}
             <hr />
             <Badge tone={saved ? "ok" : "accent"}>
               {saved ? "Записано в журнал" : "Локальный режим"}
             </Badge>
             <p>Ни одно сообщение не покинет лабораторию.</p>
-            <button className="primary" disabled={busy || saved} onClick={send}>
+            <button className="primary" disabled={busy || saved || !canContact} onClick={send}>
               {saved ? (
                 <>
                   <Check />

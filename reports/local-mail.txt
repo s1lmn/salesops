@@ -1,0 +1,2 @@
+PASS 127.0.0.1 only: one MIME draft captured byte-for-byte; one PDF, RUB 250.02.
+No relay, external recipient, production credentials or network CRM used.

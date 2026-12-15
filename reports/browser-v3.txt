@@ -1,0 +1,17 @@
+Synthetic workspace: SQLite, embedded services
+Chromium 131.0.6778.0
+Browser migration incl. 50% pause & manual resume: 2.82s
+Desktop: .eml draft download, no addressee, one PDF attached
+Desktop: login → snapshot → preview → approval → 300 deals → recovery → PDF + DOCX → simulation OK
+Desktop: 299 verified deals, d001 protected from stale update and flagged for review
+Desktop: filters, connection, rules, Telegram opt-in, SLA, reply, kanban, history reopen and CSV OK
+Mobile: 375px, 8 views, viewer restrictions OK
+
+Synthetic workspace: PostgreSQL 16.2, Redis 6.2.14, worker, two HTTP CRM simulators
+Chromium 131.0.6778.0
+Browser migration incl. 50% pause & manual resume: 4.96s
+Desktop: .eml draft download, no addressee, one PDF attached
+Desktop: login → snapshot → preview → approval → 300 deals → recovery → PDF + DOCX → simulation OK
+Desktop: 299 verified deals, d001 protected from stale update and flagged for review
+Desktop: filters, connection, rules, Telegram opt-in, SLA, reply, kanban, history reopen and CSV OK
+Mobile: 375px, 8 views, viewer restrictions OK
